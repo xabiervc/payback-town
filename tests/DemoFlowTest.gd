@@ -1,5 +1,5 @@
 extends SceneTree
-## Headless smoke test for the complete first-session demo path.
+## Headless smoke test for the complete first-session demo path and competitive league.
 
 var save_backup := ""
 var had_save := false
@@ -37,18 +37,45 @@ func _run() -> void:
 	_assert_true(state.buy_decoration(0), "buy first decoration")
 	_assert_true(state.missions_list()[0]["progress"] == 1, "merge mission progress")
 	_assert_true(state.claim_mission("merge"), "claim merge mission")
-	_assert_true(state.try_daily_payback()["success"], "daily payback")
+	
+	# Selectable rival payback test (visiting rival index 0: Hazel)
+	_assert_true(state.try_daily_payback(0)["success"], "daily payback on selected rival")
 	_assert_true(state.feud_score == 1, "feud score")
 	_assert_true(state.payback_history.size() == 1 and state.payback_history[0]["rival"] == state.rival_name, "payback history")
 	_assert_true(state.season_rank_reward() >= 30 and state.season_days_remaining() > 0, "season progress")
+	
 	var leaderboard: Array = state.feud_leaderboard()
 	_assert_true(leaderboard.size() == 5 and leaderboard.any(func(entry): return entry["player"]), "leaderboard ranking")
 	_assert_true(not state.try_daily_payback()["success"], "daily payback cooldown")
+	
 	state.incoming_payback_pending = true
 	state.incoming_payback_from = "Hazel's Hollow"
 	state.incoming_payback_amount = 5
 	_assert_true(state.collect_incoming_payback(), "collect incoming prank")
 	_assert_true(state.session_completed(), "session completion")
+
+	# PAT-010 Bounded Catch-Up verification: rivals update scores without breaking bounds
+	var prev_rival_scores: Array = []
+	for rival in state.rivals_data:
+		prev_rival_scores.append(int(rival["score"]))
+	state.simulate_rival_league_tick()
+	_assert_true(state.rivals_data.size() == 4, "league rivals roster intact")
+	for i in range(state.rivals_data.size()):
+		_assert_true(int(state.rivals_data[i]["score"]) >= prev_rival_scores[i], "rival score non-decreasing on tick")
+
+	# Rich discoveries verification (Zeigarnik & epistemic curiosity hook)
+	var discoveries: Array = state.discoveries_list()
+	_assert_true(discoveries.size() == state.MAX_TIER, "full discoveries catalog")
+	_assert_true(discoveries[0]["discovered"] == true and discoveries[0]["icon"] == "🌰", "tier 1 acorn discovered")
+	_assert_true(discoveries[1]["discovered"] == true and discoveries[1]["name"] == "Pinecone", "tier 2 pinecone discovered")
+	_assert_true(discoveries[2]["discovered"] == false and discoveries[2]["icon"] == "❓", "tier 3 still undiscovered")
+	_assert_true(int(discoveries[1]["sell_value"]) > int(discoveries[0]["sell_value"]), "higher tier has higher value")
+
+	# VillagePreview component verification
+	var preview = preload("res://scripts/VillagePreview.gd").new()
+	preview.set_decorations([0, 1])
+	_assert_true(preview.decoration_count == 2, "village preview accepts decoration list")
+	preview.free()
 
 	# A Golden Acorn (MAX_TIER) can never merge further; without a sink the board
 	# would eventually lock solid. Collecting it must clear the cell and pay out.
@@ -69,7 +96,7 @@ func _run() -> void:
 
 	state.sync_to_backend()
 
-	print("DEMO_FLOW_PASS: spawn -> merge -> reward -> decoration -> sync")
+	print("DEMO_FLOW_PASS: spawn -> merge -> reward -> decoration -> dynamic_rivals -> discoveries -> sync")
 	_restore_save(save_path)
 	state.free()
 	quit()

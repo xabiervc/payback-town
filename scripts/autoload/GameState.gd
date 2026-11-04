@@ -1,17 +1,15 @@
 extends Node
 ## Payback Town — game state and save data.
-## No backend yet (that's M2): the rival below is a local fake, and "getting hit back"
-## is simulated with a coin flip so the loop feels alive before Supabase exists.
 ##
-## M1 additions, applied from the research in D:\game-dev\mobile\research\mechanics\
-## (principios-psicologicos.md, puzzle-fisico-merge.md):
-## - Tier names + a Discoveries list so not-yet-reached tiers show as "???" (epistemic
-##   curiosity / Zeigarnik, the same hook that makes merge-fusion chains addictive).
-## - A streak freeze earned every 7 days, so missing one day doesn't punish the player
-##   (the research's "ethical" version of streaks: forgiveness, not a hard reset).
-## - A genuine one-time welcome gift, no strings attached (reciprocity, applied honestly).
-## - Decorations gated by an unlock_rating, so the village has a visible unlock tree
-##   instead of everything being buyable from minute one.
+## M1 & M2 additions, applied from research in D:\game-dev\mobile\research\
+## and pattern PAT-010 (Bounded Catch-Up for dynamic rival competition):
+## - Dynamic Rival League: rivals actively progress and compete with the player using
+##   bounded catch-up so competition stays close and compelling (PAT-010).
+## - Selectable Rival Visits: the player chooses which rival hollow to sneak into, balancing
+##   potential acorn reward against the rival's retaliation risk.
+## - Rich Discoveries with Zeigarnik Effect: item icons, descriptions, sell values, and hints.
+## - Streak forgiveness (1-day freeze earned every 7 days) to avoid punitive resets.
+## - Real-time combo chain tracking and board tension alerts.
 
 const GRID_ROWS := 5
 const GRID_COLS := 4
@@ -22,6 +20,16 @@ const COMBO_WINDOW_SECONDS := 8
 
 ## Index 0 is unused (tier 0 = empty cell).
 const TIER_NAMES := ["", "Acorn", "Pinecone", "Berry Basket", "Honeycomb", "Treasure Chest", "Golden Acorn"]
+const TIER_ICONS := ["", "🌰", "🌲", "🫐", "🍯", "🪙", "🌟"]
+const TIER_DESCRIPTIONS := [
+	"",
+	"Freshly fallen woodland acorn. The basic currency and seed of the hollow.",
+	"Crisp evergreen pinecone. Twice as sturdy as a simple acorn.",
+	"Sweet wild forest berries. Critters love trading for this harvest.",
+	"Rich golden comb from forest bees. Highly prized at the woodland market.",
+	"Buried hollow stash filled with polished forest trinkets and coins.",
+	"Legendary woodland treasure! Radiates warm autumn energy. Tap to collect a massive harvest!"
+]
 
 const DECOR_DEFS := [
 	{"name": "Acorn Pile", "cost": 15, "rating": 4, "unlock_rating": 0},
@@ -68,6 +76,9 @@ var combo_count: int = 0
 var best_combo: int = 0
 var last_merge_unix: int = 0
 
+## Dynamic rival roster representing the local woodland league.
+var rivals_data: Array = []
+
 const MISSION_DEFS := [
 	{"id": "merge", "name": "Make your first merge", "target": 1, "reward": 20},
 	{"id": "decorate", "name": "Place your first decoration", "target": 1, "reward": 30},
@@ -75,10 +86,10 @@ const MISSION_DEFS := [
 ]
 
 const LOCAL_RIVAL_DEFS := [
-	{"name": "Hazel's Hollow", "rating": 40, "score": 8},
-	{"name": "Pip's Pinecraft", "rating": 28, "score": 5},
-	{"name": "Mossy's Burrow", "rating": 55, "score": 12},
-	{"name": "Juniper Junction", "rating": 34, "score": 3},
+	{"id": "hazel", "name": "Hazel's Hollow", "rating": 40, "score": 8, "trait": "Feisty Competitor", "retaliation": 0.50},
+	{"id": "pip", "name": "Pip's Pinecraft", "rating": 28, "score": 5, "trait": "Quiet Hoarder", "retaliation": 0.30},
+	{"id": "mossy", "name": "Mossy's Burrow", "rating": 55, "score": 12, "trait": "Master Builder", "retaliation": 0.60},
+	{"id": "juniper", "name": "Juniper Junction", "rating": 34, "score": 3, "trait": "Cunning Trickster", "retaliation": 0.40},
 ]
 
 const SAVE_PATH := "user://save.json"
@@ -168,7 +179,6 @@ func _on_paybacks_loaded(events: Array) -> void:
 	_save_game()
 
 
-
 func today_string() -> String:
 	return Time.get_date_string_from_unix_time(int(Time.get_unix_time_from_system()))
 
@@ -190,6 +200,42 @@ func season_summary() -> String:
 	return "Season points: %d  •  %d day(s) left  •  Finish reward: +%d acorns" % [feud_score, season_days_remaining(), season_rank_reward()]
 
 
+func _init_default_rivals() -> void:
+	rivals_data = []
+	for def in LOCAL_RIVAL_DEFS:
+		rivals_data.append(def.duplicate())
+
+
+## PAT-010: Bounded Catch-Up for simulated rival league progression.
+## Rivals dynamically scale with player activity without ever running away infinitely
+## or dropping into permanent stagnation.
+func simulate_rival_league_tick() -> void:
+	if rivals_data.is_empty():
+		_init_default_rivals()
+	var player_rating := village_rating()
+	for rival in rivals_data:
+		# Bounded rating progression
+		var rating_diff: int = player_rating - int(rival["rating"])
+		if rating_diff > 15:
+			rival["rating"] = int(rival["rating"]) + randi_range(2, 5)
+		elif rating_diff < -30:
+			pass
+		else:
+			if randf() < 0.35:
+				rival["rating"] = int(rival["rating"]) + 1
+
+		# Bounded feud score catch-up (PAT-010)
+		var score_diff: int = feud_score - int(rival["score"])
+		if score_diff > 3:
+			rival["score"] = int(rival["score"]) + randi_range(1, 2)
+		elif score_diff < -6:
+			pass
+		else:
+			if randf() < 0.45:
+				rival["score"] = int(rival["score"]) + 1
+	_save_game()
+
+
 func _check_season() -> void:
 	var current := current_season_key()
 	if season_key.is_empty():
@@ -198,13 +244,16 @@ func _check_season() -> void:
 		return
 	if season_key == current:
 		return
-	# The season is intentionally local/offline: preserve the player's reward history
-	# while starting a clean weekly climb. A future backend can replace this boundary.
 	coins += season_rank_reward()
 	season_key = current
 	feud_score = 0
 	season_reward_claimed = false
 	payback_history = []
+	if rivals_data.is_empty():
+		_init_default_rivals()
+	else:
+		for rival in rivals_data:
+			rival["score"] = randi_range(2, 6)
 	last_action_message = "A new Feud Season has begun! Your previous finish earned bonus acorns."
 	_save_game()
 
@@ -232,9 +281,19 @@ func occupied_cells() -> int:
 
 
 func feud_leaderboard() -> Array:
-	var entries: Array = [{"name": player_village_name, "score": feud_score, "rating": village_rating(), "player": true}]
-	for rival in LOCAL_RIVAL_DEFS:
-		entries.append({"name": rival["name"], "score": int(rival["score"]), "rating": int(rival["rating"]), "player": false})
+	if rivals_data.is_empty():
+		_init_default_rivals()
+	var entries: Array = [{"name": player_village_name, "score": feud_score, "rating": village_rating(), "trait": "Your Village", "retaliation": 0.0, "player": true}]
+	for rival in rivals_data:
+		entries.append({
+			"id": rival.get("id", ""),
+			"name": rival["name"],
+			"score": int(rival["score"]),
+			"rating": int(rival["rating"]),
+			"trait": rival.get("trait", "Rival"),
+			"retaliation": float(rival.get("retaliation", 0.4)),
+			"player": false,
+		})
 	for i in range(entries.size()):
 		for j in range(i + 1, entries.size()):
 			if int(entries[j]["score"]) > int(entries[i]["score"]):
@@ -303,8 +362,8 @@ func try_merge(a: int, b: int) -> bool:
 
 
 ## Golden Acorns (MAX_TIER) can never merge further, so without this the board
-## would eventually lock solid with maxed tiles and the player could not forage
-## again. Collecting one clears the cell and pays a bonus on top of its sell value.
+## would eventually lock solid with maxed tiles. Collecting one clears the cell and pays
+## a substantial harvest reward.
 func collect_tile(cell: int) -> bool:
 	if cell < 0 or cell >= grid.size():
 		return false
@@ -314,7 +373,7 @@ func collect_tile(cell: int) -> bool:
 	var reward := sell_value(MAX_TIER) * 2
 	coins += reward
 	grid[cell] = 0
-	last_action_message = "Collected a %s: +%d acorns. The tile is free again." % [TIER_NAMES[MAX_TIER], reward]
+	last_action_message = "Harvested a %s: +%d acorns! The tile is free again." % [TIER_NAMES[MAX_TIER], reward]
 	_save_game()
 	sync_to_backend()
 	return true
@@ -331,14 +390,25 @@ func tier_display_name(tier: int) -> String:
 	return TIER_NAMES[tier]
 
 
-## Human-readable discovery log for a "Discoveries" screen: undiscovered tiers show as "???".
+func tier_icon(tier: int) -> String:
+	if tier <= 0:
+		return ""
+	return TIER_ICONS[tier]
+
+
+## Rich discoveries catalog for Discoveries tab, leveraging the Zeigarnik effect
+## and epistemic curiosity (documented in D:\game-dev research).
 func discoveries_list() -> Array:
 	var out := []
 	for t in range(1, MAX_TIER + 1):
+		var is_disc: bool = bool(discovered_tiers[t])
 		out.append({
 			"tier": t,
-			"name": TIER_NAMES[t] if discovered_tiers[t] else "???",
-			"discovered": discovered_tiers[t],
+			"name": TIER_NAMES[t] if is_disc else "???",
+			"icon": TIER_ICONS[t] if is_disc else "❓",
+			"description": TIER_DESCRIPTIONS[t] if is_disc else ("Merge two Tier %d items to discover what comes next." % (t - 1 if t > 1 else 1)),
+			"sell_value": sell_value(t),
+			"discovered": is_disc,
 		})
 	return out
 
@@ -375,34 +445,54 @@ func claim_welcome_gift_if_needed() -> Dictionary:
 	return {"granted": true, "coins": 50}
 
 
-## The one daily "payback": limited to once per day on purpose, same as the
-## design doc — no amount of ad-watching or paying should let you do this twice.
-func try_daily_payback() -> Dictionary:
+## The daily payback visit, with selectable rival target support.
+## Follows Idea 1 in D:\game-dev ("elegir a quién visitar/vengarte").
+func try_daily_payback(target_rival_index: int = -1) -> Dictionary:
 	var today := today_string()
 	if last_payback_date == today:
 		return {
 			"success": false,
-			"message": "You already paid %s a visit today. Come back tomorrow." % rival_name,
+			"message": "You already made a payback visit today. Come back tomorrow.",
 		}
+
+	if rivals_data.is_empty():
+		_init_default_rivals()
+
+	var target_rival: Dictionary = {}
+	if target_rival_index >= 0 and target_rival_index < rivals_data.size():
+		target_rival = rivals_data[target_rival_index]
+		rival_name = target_rival["name"]
+		rival_rating = int(target_rival["rating"])
+	else:
+		var found := false
+		for r in rivals_data:
+			if r["name"] == rival_name:
+				target_rival = r
+				found = true
+				break
+		if not found:
+			target_rival = rivals_data[0]
+			rival_name = target_rival["name"]
+			rival_rating = int(target_rival["rating"])
 
 	last_payback_date = today
 	feud_score += 1
-	# Decorations are repeatable, so a dedicated player's (or rival's) village_rating
-	# can climb far past the handful of decoration defs below — but the Supabase
-	# schema's amount check (1-20) does not grow with it. Without this clamp, a
-	# returning player's payback would silently fail to write to the backend right
-	# when their progress makes the async rival loop matter most.
+
+	# Decorations are repeatable, so rating can climb indefinitely — but Supabase
+	# schema limits amount to 1-20. Clamped to 20 to protect database integrity.
 	var stolen := mini(20, randi_range(3, 8) + int(rival_rating / 20.0))
 	coins += stolen
 
-	# Guarantee the first local payback creates a visible response so the demo
-	# teaches the social loop; later visits use the lighter simulated chance.
-	var got_hit := times_i_got_hit == 0 or randf() < 0.4
+	# Guarantee first local payback creates a response for onboarding clarity;
+	# subsequent visits use the target rival's specific retaliation chance.
+	var ret_chance: float = float(target_rival.get("retaliation", 0.4))
+	var got_hit := times_i_got_hit == 0 or randf() < ret_chance
 	if got_hit:
 		times_i_got_hit += 1
 		incoming_payback_pending = true
 		incoming_payback_from = rival_name
 		incoming_payback_amount = stolen
+
 	payback_history.push_front({
 		"date": today,
 		"rival": rival_name,
@@ -412,15 +502,16 @@ func try_daily_payback() -> Dictionary:
 	if payback_history.size() > 8:
 		payback_history.resize(8)
 
+	simulate_rival_league_tick()
 	_save_game()
 	var backend = _backend_client()
 	if backend != null and backend.is_available() and not rival_id.is_empty():
 		backend.create_payback(player_id, rival_id, stolen)
 	sync_to_backend()
 
-	var msg := "You swiped %d coins from %s!" % [stolen, rival_name]
+	var msg := "You swiped %d acorns from %s!" % [stolen, rival_name]
 	if got_hit:
-		msg += " Careful though, they've hit your village back %d time(s) this week." % times_i_got_hit
+		msg += " Careful: %s left a revenge prank in your hollow!" % rival_name
 	return {"success": true, "stolen": stolen, "got_hit": got_hit, "message": msg}
 
 
@@ -473,6 +564,8 @@ func _check_daily_login() -> void:
 	if last_login_date == "":
 		streak_count = 1
 		last_login_date = today
+		if rivals_data.is_empty():
+			_init_default_rivals()
 		_save_game()
 		return
 	if last_login_date == today:
@@ -482,7 +575,6 @@ func _check_daily_login() -> void:
 	if last_login_date == yesterday:
 		streak_count += 1
 	elif streak_freeze_available:
-		# Missed a day, but we have an earned freeze: the streak survives once, no penalty.
 		streak_freeze_available = false
 	else:
 		streak_count = 1
@@ -492,6 +584,7 @@ func _check_daily_login() -> void:
 
 	last_login_date = today
 	coins += 10 * mini(streak_count, 5)
+	simulate_rival_league_tick()
 	_save_game()
 
 
@@ -540,6 +633,7 @@ func _save_game() -> void:
 		"season_reward_claimed": season_reward_claimed,
 		"payback_history": payback_history,
 		"best_combo": best_combo,
+		"rivals_data": rivals_data,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f:
@@ -554,14 +648,17 @@ func _load_game() -> void:
 	discovered_tiers.fill(false)
 
 	if not FileAccess.file_exists(SAVE_PATH):
+		_init_default_rivals()
 		return
 	var f := FileAccess.open(SAVE_PATH, FileAccess.READ)
 	if not f:
+		_init_default_rivals()
 		return
 	var text := f.get_as_text()
 	f.close()
 	var parsed = JSON.parse_string(text)
 	if typeof(parsed) != TYPE_DICTIONARY:
+		_init_default_rivals()
 		return
 
 	player_village_name = parsed.get("player_village_name", player_village_name)
@@ -598,6 +695,12 @@ func _load_game() -> void:
 	season_reward_claimed = parsed.get("season_reward_claimed", false)
 	payback_history = parsed.get("payback_history", [])
 	best_combo = parsed.get("best_combo", 0)
+
+	var r = parsed.get("rivals_data", null)
+	if r is Array and not r.is_empty():
+		rivals_data = r
+	else:
+		_init_default_rivals()
 
 
 func complete_tutorial() -> void:

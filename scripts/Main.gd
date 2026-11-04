@@ -1,6 +1,6 @@
 extends Control
-## Payback Town — UI. Everything is built in code (no hand-authored complex
-## scenes yet) so the loop is playable before any art pass.
+## Payback Town — Main UI and Game Loop.
+## Full code-driven interface built for mobile vertical slice (1080x1920 portrait).
 
 const CELL_SIZE := 70
 const CRITTER_AVATAR := preload("res://scripts/CritterAvatar.gd")
@@ -10,6 +10,11 @@ var grid_buttons: Array = []
 var selected_cell: int = -1
 var decor_buttons: Array = []
 var discovery_labels: Array = []
+var discovery_cards: Array = []
+var discovery_progress_label: Label
+var rival_target_buttons: Array = []
+var selected_rival_index: int = 0
+var steal_btn: Button
 
 var header_label: Label
 var coins_label: Label
@@ -251,17 +256,34 @@ func _build_rivals_tab() -> Control:
 	season_label = Label.new()
 	season_label.autowrap_mode = TextServer.AUTOWRAP_WORD
 	container.add_child(season_label)
-	leaderboard_label = Label.new()
-	leaderboard_label.autowrap_mode = TextServer.AUTOWRAP_WORD
-	container.add_child(leaderboard_label)
-	history_label = Label.new()
-	history_label.autowrap_mode = TextServer.AUTOWRAP_WORD
-	container.add_child(history_label)
 
-	var steal_btn := Button.new()
+	var target_header := Label.new()
+	target_header.text = "Choose rival hollow to visit today:"
+	target_header.add_theme_font_size_override("font_size", 18)
+	container.add_child(target_header)
+
+	var target_grid := GridContainer.new()
+	target_grid.columns = 2
+	rival_target_buttons = []
+	for r_idx in range(GameState.LOCAL_RIVAL_DEFS.size()):
+		var r_btn := Button.new()
+		r_btn.pressed.connect(_on_select_rival_target.bind(r_idx))
+		target_grid.add_child(r_btn)
+		rival_target_buttons.append(r_btn)
+	container.add_child(target_grid)
+
+	steal_btn = Button.new()
 	steal_btn.text = "Sneak over to %s" % GameState.rival_name
 	steal_btn.pressed.connect(_on_payback_pressed)
 	container.add_child(steal_btn)
+
+	leaderboard_label = Label.new()
+	leaderboard_label.autowrap_mode = TextServer.AUTOWRAP_WORD
+	container.add_child(leaderboard_label)
+
+	history_label = Label.new()
+	history_label.autowrap_mode = TextServer.AUTOWRAP_WORD
+	container.add_child(history_label)
 
 	incoming_label = Label.new()
 	incoming_label.autowrap_mode = TextServer.AUTOWRAP_WORD
@@ -277,6 +299,15 @@ func _build_rivals_tab() -> Control:
 	container.add_child(sync_btn)
 
 	return container
+
+
+func _on_select_rival_target(idx: int) -> void:
+	selected_rival_index = idx
+	if idx >= 0 and idx < GameState.rivals_data.size():
+		var rival: Dictionary = GameState.rivals_data[idx]
+		GameState.rival_name = rival["name"]
+		GameState.rival_rating = int(rival["rating"])
+	_refresh_all()
 
 
 func _build_progress_tab() -> Control:
@@ -300,14 +331,45 @@ func _build_progress_tab() -> Control:
 func _build_discoveries_tab() -> Control:
 	var container := VBoxContainer.new()
 	var hint := Label.new()
-	hint.text = "Merge your way up the chain to find out what's next."
+	hint.text = "Merge your way up the chain to discover woodland secrets."
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD
 	container.add_child(hint)
 
+	discovery_progress_label = Label.new()
+	container.add_child(discovery_progress_label)
+
+	discovery_labels = []
+	discovery_cards = []
 	for i in range(GameState.MAX_TIER):
-		var lbl := Label.new()
-		container.add_child(lbl)
-		discovery_labels.append(lbl)
+		var card := PanelContainer.new()
+		var hbox := HBoxContainer.new()
+		hbox.add_theme_constant_override("separation", 14)
+		card.add_child(hbox)
+
+		var icon_lbl := Label.new()
+		icon_lbl.add_theme_font_size_override("font_size", 28)
+		icon_lbl.custom_minimum_size = Vector2(40, 40)
+		hbox.add_child(icon_lbl)
+
+		var vbox := VBoxContainer.new()
+		vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var title_lbl := Label.new()
+		title_lbl.add_theme_font_size_override("font_size", 18)
+		vbox.add_child(title_lbl)
+		var desc_lbl := Label.new()
+		desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD
+		desc_lbl.add_theme_font_size_override("font_size", 14)
+		vbox.add_child(desc_lbl)
+		hbox.add_child(vbox)
+
+		container.add_child(card)
+		discovery_labels.append(title_lbl)
+		discovery_cards.append({
+			"card": card,
+			"icon": icon_lbl,
+			"title": title_lbl,
+			"desc": desc_lbl
+		})
 
 	return container
 
@@ -318,12 +380,14 @@ func _on_cell_pressed(i: int) -> void:
 		if spawned:
 			SfxManager.play_spawn()
 			_animate_cell(i)
+			_spawn_floating_text("+Acorn", grid_buttons[i].global_position + Vector2(25, 0), Color("#7a523a"))
 		selected_cell = -1
 	elif selected_cell == -1:
 		if GameState.grid[i] == GameState.MAX_TIER:
 			if GameState.collect_tile(i):
-				SfxManager.play_reward()
+				SfxManager.play_collect()
 				_animate_cell(i)
+				_spawn_floating_text("HARVEST! 🌟", grid_buttons[i].global_position + Vector2(10, 0), Color("#d99f36"))
 		else:
 			selected_cell = i
 	elif selected_cell == i:
@@ -332,12 +396,32 @@ func _on_cell_pressed(i: int) -> void:
 		var first_cell := selected_cell
 		var merged := GameState.try_merge(selected_cell, i)
 		if merged:
-			SfxManager.play_merge()
+			SfxManager.play_merge(GameState.combo_count)
 			_animate_merge(first_cell, i)
+			var txt := "+%d 🌰" % GameState.sell_value(GameState.grid[i])
+			if GameState.combo_count > 1:
+				txt += " COMBO x%d!" % GameState.combo_count
+			_spawn_floating_text(txt, grid_buttons[i].global_position + Vector2(15, 0), Color("#2e5c1e"))
 		selected_cell = -1
 	if not GameState.last_action_message.is_empty():
 		_show_toast(GameState.last_action_message)
 	_refresh_all()
+
+
+func _spawn_floating_text(text: String, at_pos: Vector2, color: Color = Color("#2e5c1e")) -> void:
+	var label := Label.new()
+	label.text = text
+	label.top_level = true
+	label.position = at_pos
+	label.add_theme_font_size_override("font_size", 18)
+	label.add_theme_color_override("font_color", color)
+	label.z_index = 50
+	add_child(label)
+	var tween := create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(label, "position:y", at_pos.y - 40.0, 0.60).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(label, "modulate:a", 0.0, 0.60).set_delay(0.20)
+	tween.chain().tween_callback(label.queue_free)
 
 
 func _on_tutorial_dismissed() -> void:
@@ -356,7 +440,7 @@ func _animate_cell(index: int) -> void:
 func _animate_merge(first_cell: int, second_cell: int) -> void:
 	for index in [first_cell, second_cell]:
 		var button: Button = grid_buttons[index]
-		button.scale = Vector2(1.12, 1.12)
+		button.scale = Vector2(1.15, 1.15)
 		var tween := create_tween()
 		tween.tween_property(button, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 
@@ -383,20 +467,23 @@ func _on_buy_decoration(i: int) -> void:
 		if GameState.village_rating() < int(def["unlock_rating"]):
 			_show_toast("Locked until your Village Rating reaches %d." % int(def["unlock_rating"]))
 		else:
-			_show_toast("Not enough acorns for that yet — sell some merged items first.")
+			_show_toast("Not enough acorns for that yet — sell or harvest items first.")
 	_refresh_all()
 
 
 func _on_payback_pressed() -> void:
-	var result: Dictionary = GameState.try_daily_payback()
+	var result: Dictionary = GameState.try_daily_payback(selected_rival_index)
 	if result["success"]:
 		SfxManager.play_payback()
+		if result.get("got_hit", false):
+			SfxManager.play_prank()
 	_show_toast(result["message"])
 	_refresh_all()
 
 
 func _on_collect_payback() -> void:
 	if GameState.collect_incoming_payback():
+		SfxManager.play_reward()
 		_show_toast(GameState.last_action_message)
 	else:
 		_show_toast("No new prank notices right now.")
@@ -405,6 +492,7 @@ func _on_collect_payback() -> void:
 
 func _on_claim_mission(mission_id: String) -> void:
 	if GameState.claim_mission(mission_id):
+		SfxManager.play_fanfare()
 		_show_toast(GameState.last_action_message)
 	else:
 		_show_toast("Finish that goal before claiming its reward.")
@@ -449,38 +537,63 @@ func _refresh_all() -> void:
 			combo_label.text += "  •  Board is nearly full — merge before foraging!"
 	var current_rating := GameState.village_rating()
 	rating_label.text = "Village Rating: %d" % current_rating
-	# Decorations are repeatable, so rating has no real ceiling. Without this, a
-	# dedicated player quickly pins the bar at 100% forever, breaking the "visible
-	# progression" hook the design relies on as its core retention mechanism.
 	rating_bar.max_value = maxf(float(GameState.max_possible_rating()), float(current_rating + 50))
 	rating_bar.value = current_rating
 
 	rival_label.text = "%s — Rating %d. Feud Season score: %d. They've hit your village back %d time(s)." % [
 		GameState.rival_name, GameState.rival_rating, GameState.feud_score, GameState.times_i_got_hit
 	]
+
+	# Update selectable rival buttons
+	if GameState.rivals_data.is_empty():
+		GameState._init_default_rivals()
+	for r_idx in range(mini(rival_target_buttons.size(), GameState.rivals_data.size())):
+		var r_data: Dictionary = GameState.rivals_data[r_idx]
+		var btn: Button = rival_target_buttons[r_idx]
+		var is_selected: bool = (r_idx == selected_rival_index)
+		btn.text = "%s%s
+Rating %d • %d pts
+[%s]" % [
+			"🎯 " if is_selected else "",
+			r_data["name"],
+			int(r_data["rating"]),
+			int(r_data["score"]),
+			r_data.get("trait", "Rival")
+		]
+		btn.modulate = Color(1.0, 1.0, 0.4) if is_selected else Color(1, 1, 1)
+
+	if steal_btn != null:
+		steal_btn.text = "Sneak over to %s" % GameState.rival_name
+
 	if incoming_label != null:
 		if GameState.incoming_payback_pending:
 			incoming_label.text = "New notice: %s left a prank worth %d acorns in your hollow." % [GameState.incoming_payback_from, GameState.incoming_payback_amount]
 		else:
 			incoming_label.text = "No new prank notices. Check back after your next payback."
+
 	if leaderboard_label != null:
-		var lines := ["Feud Season — nearby leaderboard"]
+		var lines := ["Feud Season — Woodland League Leaderboard:"]
 		var rank := 1
 		for entry in GameState.feud_leaderboard():
-			lines.append("%d. %s  •  %d points  •  Rating %d" % [rank, entry["name"], entry["score"], entry["rating"]])
+			var marker := " (YOU)" if entry.get("player", false) else ""
+			lines.append("%d. %s%s  •  %d pts  •  Rating %d  [%s]" % [rank, entry["name"], marker, entry["score"], entry["rating"], entry.get("trait", "")])
 			rank += 1
-		leaderboard_label.text = "\n".join(lines)
+		leaderboard_label.text = "
+".join(lines)
+
 	if season_label != null:
 		season_label.text = GameState.season_summary()
+
 	if history_label != null:
-		var history_lines := ["Recent paybacks"]
+		var history_lines := ["Recent paybacks:"]
 		if GameState.payback_history.is_empty():
 			history_lines.append("No paybacks yet. Your first visit guarantees a rival response.")
 		else:
 			for event in GameState.payback_history:
-				var response := "They hit back" if bool(event.get("got_hit", false)) else "Quiet getaway"
+				var response := "They hit back with a prank" if bool(event.get("got_hit", false)) else "Quiet getaway"
 				history_lines.append("%s  •  %s  •  +%d acorns  •  %s" % [event.get("date", ""), event.get("rival", "Rival"), int(event.get("amount", 0)), response])
-		history_label.text = "\n".join(history_lines)
+		history_label.text = "
+".join(history_lines)
 
 	for i in range(grid_buttons.size()):
 		var tier: int = GameState.grid[i]
@@ -488,9 +601,10 @@ func _refresh_all() -> void:
 		if tier == 0:
 			btn.text = "Forage"
 		elif tier == GameState.MAX_TIER:
-			btn.text = "%s\n(tap to collect)" % GameState.tier_display_name(tier)
+			btn.text = "%s %s
+(harvest!)" % [GameState.tier_icon(tier), GameState.tier_display_name(tier)]
 		else:
-			btn.text = GameState.tier_display_name(tier)
+			btn.text = "%s %s" % [GameState.tier_icon(tier), GameState.tier_display_name(tier)]
 		btn.modulate = Color(1, 1, 0.4) if i == selected_cell else Color(1, 1, 1)
 		_apply_cell_style(btn, tier)
 
@@ -505,12 +619,34 @@ func _refresh_all() -> void:
 			btn.text = "%s (%d acorns) — owned x%d" % [def["name"], int(def["cost"]), owned_count]
 
 	var discoveries: Array = GameState.discoveries_list()
-	for i in range(discovery_labels.size()):
+	var total_disc := 0
+	for entry in discoveries:
+		if entry["discovered"]:
+			total_disc += 1
+	if discovery_progress_label != null:
+		discovery_progress_label.text = "Album Progress: %d of %d tiers unlocked (%d%%)" % [
+			total_disc, GameState.MAX_TIER, int((float(total_disc) / float(GameState.MAX_TIER)) * 100.0)
+		]
+
+	for i in range(mini(discovery_cards.size(), discoveries.size())):
 		var entry: Dictionary = discoveries[i]
-		var lbl: Label = discovery_labels[i]
-		lbl.text = "Tier %d: %s" % [entry["tier"], entry["name"]]
+		var card_ui: Dictionary = discovery_cards[i]
+		var icon_lbl: Label = card_ui["icon"]
+		var title_lbl: Label = card_ui["title"]
+		var desc_lbl: Label = card_ui["desc"]
+		icon_lbl.text = entry.get("icon", "❓")
+		if entry["discovered"]:
+			title_lbl.text = "Tier %d: %s (Value: %d acorns)" % [entry["tier"], entry["name"], int(entry["sell_value"])]
+			desc_lbl.text = entry["description"]
+			card_ui["card"].modulate = Color(1, 1, 1)
+		else:
+			title_lbl.text = "Tier %d: ???" % entry["tier"]
+			desc_lbl.text = entry["description"]
+			card_ui["card"].modulate = Color(0.7, 0.7, 0.7)
+
 	if village_preview != null:
-		village_preview.set_decoration_count(GameState.decorations_owned.size())
+		village_preview.set_decorations(GameState.decorations_owned)
+
 	if missions_box != null:
 		for child in missions_box.get_children():
 			child.queue_free()
@@ -526,12 +662,12 @@ func _refresh_all() -> void:
 			claim.pressed.connect(_on_claim_mission.bind(mission["id"]))
 			row.add_child(claim)
 			missions_box.add_child(row)
+
 	if collection_label != null:
-		var discovered := 0
-		for entry in GameState.discoveries_list():
-			if entry["discovered"]:
-				discovered += 1
-		collection_label.text = "Collection: %d/%d tiers discovered. %s" % [discovered, GameState.MAX_TIER, "First session complete! Your hollow is ready for tomorrow." if GameState.session_completed() else "Keep merging to reveal the full chain."]
+		collection_label.text = "Collection: %d/%d tiers discovered. %s" % [
+			total_disc, GameState.MAX_TIER,
+			"First session complete! Your hollow is ready for tomorrow." if GameState.session_completed() else "Keep merging to reveal the full chain."
+		]
 
 
 func _apply_cell_style(btn: Button, tier: int) -> void:
