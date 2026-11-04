@@ -1,0 +1,11 @@
+.godot/
+*.translation
+export.cfg
+export_credentials.cfg
+*.pck
+*.apk
+*.aab
+*.ipa
+.import/
+android/
+*.tmp
