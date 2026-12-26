@@ -1,5 +1,5 @@
-﻿extends Control
-## Payback Town â€” Main UI and Game Loop.
+extends Control
+## Payback Town — Main UI and Game Loop.
 ## Full code-driven interface built for mobile vertical slice (1080x1920 portrait).
 
 const CELL_SIZE := 70
@@ -15,224 +15,9 @@ var discovery_progress_label: Label
 var rival_target_buttons: Array = []
 var selected_rival_index: int = 0
 var steal_btn: Button
-var language: String = "en"
-
-const UI_EN := {
-	"app.title": "Payback Town",
-	"acorns": "Acorns: %d",
-	"backend": "Backend: %s",
-	"tab.my_hollow": "My Hollow",
-	"tab.rivals": "Rivals",
-	"tab.discoveries": "Discoveries",
-	"tab.progress": "Progress",
-	"tab.seasonal": "Seasonal",
-	"tab.prestige": "Prestige",
-	"tab.achievements": "Achievements",
-	"welcome.title": "Welcome to Payback Town",
-	"welcome.body": "Your first minute: tap two empty tiles to forage, tap the two Acorns to merge them, then spend the reward on a decoration. Rivals unlock the daily payback loop.",
-	"welcome.dismiss": "Got it â€” start building",
-	"watch.ad": "Watch an ad for +1 merge energy",
-	"hint.forage": "Tap an empty tile to forage. Tap two matching tiles to merge them. Tap a lone Golden Acorn to collect it and free the tile.",
-	"energy": "Merge energy: %d / %d",
-	"combo": "Best combo: x%d â€¢ Board: %d/%d occupied",
-	"board.full": "Board is nearly full â€” merge before foraging!",
-	"rating": "Village Rating: %d",
-	"rivals.label": "%s â€” Rating %d. Feud Season score: %d. They've hit your village back %d time(s).",
-"rival.label": "%s â€” Rating %d. Feud score: %d. Hit back: %d time(s).",
-	"choose.rival": "Choose rival hollow to visit today:",
-	"sneak.to": "Sneak over to %s",
-	"collect.prank": "Collect prank notice",
-	"sync.village": "Sync village now",
-	"incoming.pending": "New notice: %s left a prank worth %d acorns in your hollow.",
-	"incoming.none": "No new prank notices. Check back after your next payback.",
-	"forage": "Forage",
-	"harvest": "%s %s\n(harvest!)",
-	"locked": "%s â€” locked (need Village Rating %d)",
-	"owned": "%s (%d acorns) â€” owned x%d",
-	"discoveries.hint": "Merge your way up the chain to discover woodland secrets.",
-	"album.progress": "Album Progress: %d of %d tiers unlocked (%d%%)",
-	"collection": "Collection: %d/%d tiers discovered. %s",
-	"goal.demo_complete": "Demo loop complete â€” your hollow is decorated and you made today's payback.",
-	"goal.visit_rivals": "Next goal: visit Rivals and make today's payback.",
-	"goal.buy_decoration": "Next goal: spend your acorns on the first decoration.",
-	"goal.first_merge": "First goal: forage two acorns, then tap both matching tiles to merge them.",
-	"checklist.title": "First-session checklist",
-	"checklist.help": "Complete the three small goals to learn the full loop. Rewards can only be claimed once.",
-	"seasonal.title": "Seasonal Event",
-	"seasonal.hint": "A limited-time woodland event is active. Complete it for exclusive rewards!",
-	"claim.seasonal": "Claim Seasonal Reward",
-	"claimed": "Claimed âœ“",
-	"no.seasonal": "No seasonal event active right now. A new one starts soon!",
-	"seasonal.info": "%s (%s)\n%s\nDays left: %d\nForage bonus: %.1fx  Merge bonus: %.1fx",
-	"seasonal.offline.title": "Welcome Back Bonus",
-	"seasonal.offline.play": "Play daily to accumulate offline bonuses! Your hollow generates acorns while you're away.",
-	"prestige.title": "Prestige â€” New Beginnings",
-	"prestige.hint": "Reset your hollow to gain permanent acorn multipliers and exclusive cosmetics.",
-	"prestige.btn": "PRESTIGE!",
-	"prestige.btn_cost": "PRESTIGE! (Cost: %d Rating)",
-	"prestige.btn_need": "Need %d Village Rating",
-	"prestige.status": "Current Prestige Level: %d (Multiplier: %.2fx)\nVillage Rating: %d / %d required\nTotal Merges: %d  â€¢  Golden Harvested: %d  â€¢  Decorations Placed: %d\nPrestige Points: %d",
-	"prestige.rewards": "Prestige Rewards",
-	"achievements.title": "Woodland Achievements",
-	"achievements.hint": "Complete goals to unlock permanent rewards and cosmetics for your hollow.",
-	"achievements.progress": "Achievements: %d / %d unlocked (%d%%)",
-	"toast.welcome_gift": "Welcome gift: +%d acorns, on the house â€” no strings attached.",
-	"toast.daily_login": "Day %d streak! You found %d bonus acorns.",
-	"toast.freeze": "â„ï¸ Streak freeze available â€” one missed day won't break your streak!",
-	"toast.tutorial": "Your hollow is ready. Start with the empty tiles.",
-	"toast.energy_granted": "Energy refilled, thanks for watching!",
-	"toast.energy_denied": "Give it a few seconds before watching another ad.",
-	"toast.decoration_placed": "Placed a new decoration in %s!",
-	"toast.decoration_locked": "Locked until your Village Rating reaches %d.",
-	"toast.decoration_afford": "Not enough acorns for that yet â€” sell or harvest items first.",
-	"toast.sync": "Village sync requested.",
-	"toast.seasonal_none": "No seasonal reward to claim right now.",
-	"toast.prestige_success": "Prestige complete! Your hollow has been reset with permanent bonuses.",
-	"toast.prestige_fail": "Need Village Rating %d to prestige (Level %d).",
-	"golden.title": "ðŸŒŸ LEGENDARY HARVEST! ðŸŒŸ",
-	"golden.body": "You've discovered the Golden Acorn!\nThis legendary treasure pays a massive harvest and frees the tile for new growth.",
-	"golden.btn": "Amazing!",
-	"daily.title": "ðŸŒ… Daily Visit Bonus!",
-	"prestige.reached.title": "âœ¨ PRESTIGE REACHED! âœ¨",
-	"prestige.reached.msg": "Your hollow ascends to Prestige %d!\nAll future acorn gains increased by %.0f%%\nA new decoration tier is unlocked.",
-	"prestige.reached.btn": "Begin Anew",
-	"settings.title": "Settings",
-	"settings.hint": "Configure your hollow.",
-	"settings.language": "Language",
-	"settings.sfx": "Sound effects",
-	"settings.music": "Music",
-	"settings.village_name": "Village name",
-	"settings.reset": "Reset save data",
-	"pets.title": "Pets",
-	"pets.hint": "Companions that live in your hollow and grant passive bonuses.",
-	"pets.adopt": "Adopt",
-	"pets.active": "Active",
-	"pets.owned": "Owned",
-	"offline.hours": "You were away for %.1f hours. Estimated welcome-back bonus: %d acorns (based on Village Rating %d Ã— prestige multiplier %.2fx).",
-	"offline.play": "Play daily to accumulate offline bonuses! Your hollow generates acorns while you're away.",
-	"offline.welcome": "Welcome back! Your hollow generated %d acorns while you were away.",
-	"mission.claimed": "Claimed",
-	"mission.claim": "Claim",
-	"mission.finish": "Finish that goal before claiming its reward.",
-	"leaderboard.title": "Feud Season â€” Woodland League Leaderboard:",
-	"marker.you": " (YOU)",
-	"history.title": "Recent paybacks:",
-	"history.empty": "No paybacks yet. Your first visit guarantees a rival response.",
-	"response.hit": "They hit back with a prank",
-	"response.quiet": "Quiet getaway",
-}
-
-const UI_ES := {
-	"app.title": "Payback Town",
-	"acorns": "Bellotas: %d",
-	"backend": "Backend: %s",
-	"tab.my_hollow": "Mi Aldea",
-	"tab.rivals": "Rivales",
-	"tab.discoveries": "Descubrimientos",
-	"tab.progress": "Progreso",
-	"tab.seasonal": "Temporada",
-	"tab.prestige": "Prestigio",
-	"tab.achievements": "Logros",
-	"welcome.title": "Bienvenido a Payback Town",
-	"welcome.body": "Tu primer minuto: toca dos casillas vacÃ­as para buscar, toca las dos Bellotas para fusionarlas, luego gasta la recompensa en una decoraciÃ³n. Los rivales desbloquean el ciclo diario de venganza.",
-	"welcome.dismiss": "Entendido, empezar",
-	"watch.ad": "Ver un anuncio por +1 energÃ­a de fusiÃ³n",
-	"hint.forage": "Toca una casilla vacÃ­a para buscar. Toca dos casillas iguales para fusionarlas. Toca una Bellota Dorada sola para recogerla y liberar la casilla.",
-	"energy": "EnergÃ­a de fusiÃ³n: %d / %d",
-	"combo": "Mejor combo: x%d â€¢ Tablero: %d/%d ocupado",
-	"board.full": "El tablero se llena â€” Â¡fÃºndele antes de buscar mÃ¡s!",
-	"rating": "PuntuaciÃ³n de la Aldea: %d",
-	"rivals.label": "%s â€” PuntuaciÃ³n %d. PuntuaciÃ³n de la Temporada: %d. Te han golpeado %d vez(veces).",
-	"rival.label": "%s â€” PuntuaciÃ³n %d. Puntos de la disputa: %d. Te han golpeado %d vez(es).",
-	"choose.rival": "Elige la aldea rival que visitar hoy:",
-	"sneak.to": "Escabullirse a %s",
-	"collect.prank": "Recoger aviso de broma",
-	"sync.village": "Sincronizar aldea ahora",
-	"incoming.pending": "Nuevo aviso: %s dejÃ³ una broma que vale %d bellotas en tu aldea.",
-	"incoming.none": "No hay avisos de broma nuevos. Vuelve despuÃ©s de tu prÃ³ximo pago.",
-	"forage": "Buscar",
-	"harvest": "%s %s\n(Â¡cosecha!)",
-	"locked": "%s â€” bloqueado (necesita PuntuaciÃ³n de Aldea %d)",
-	"owned": "%s (%d bellotas) â€” poseÃ­do x%d",
-	"discoveries.hint": "Fusiona tu camino para descubrir secretos del bosque.",
-	"album.progress": "Progreso del Ã¡lbum: %d de %d niveles desbloqueados (%d%%)",
-	"collection": "ColecciÃ³n: %d/%d niveles descubiertos. %s",
-	"goal.demo_complete": "Ciclo de demostraciÃ³n completo: tu aldea estÃ¡ decorada e hiciste el pago de hoy.",
-	"goal.visit_rivals": "Siguiente meta: visita a los rivales y haz el pago de hoy.",
-	"goal.buy_decoration": "Siguiente meta: gasta tus bellotas en la primera decoraciÃ³n.",
-	"goal.first_merge": "Primera meta: busca dos bellotas y toca las dos fichas iguales para fusionarlas.",
-	"checklist.title": "Lista de la primera sesiÃ³n",
-	"checklist.help": "Completa las tres metas pequeÃ±as para aprender el ciclo completo. Las recompensas solo se pueden reclamar una vez.",
-	"seasonal.title": "Evento de Temporada",
-	"seasonal.hint": "Â¡Hay un evento de bosque de tiempo limitado activo. CompÃ¡rtelo para recompensas exclusivas!",
-	"claim.seasonal": "Reclamar Recompensa de Temporada",
-	"claimed": "Reclamado âœ“",
-	"no.seasonal": "No hay evento de temporada activo ahora. Â¡Uno nuevo empieza pronto!",
-	"seasonal.info": "%s (%s)\n%s\nDÃ­as restantes: %d\nBono de bÃºsqueda: %.1fx  Bono de fusiÃ³n: %.1fx",
-	"seasonal.offline.title": "Bono de Regreso",
-	"seasonal.offline.play": "Â¡Juega a diario para acumular bonos fuera de lÃ­nea! Tu aldea genera bellotas mientras estÃ¡s ausente.",
-	"prestige.title": "Prestigio â€” Nuevos Comienzos",
-	"prestige.hint": "Reinicia tu aldea para obtener multiplicadores permanentes de bellotas y cosmÃ©ticos exclusivos.",
-	"prestige.btn": "Â¡PRESTIGIO!",
-	"prestige.btn_cost": "Â¡PRESTIGIO! (Costo: %d PuntuaciÃ³n)",
-	"prestige.btn_need": "Necesitas %d PuntuaciÃ³n de Aldea",
-	"prestige.status": "Nivel de Prestigio Actual: %d (Multiplicador: %.2fx)\nPuntuaciÃ³n de la Aldea: %d / %d requerida\nFusiones Totales: %d  â€¢  Bellotas Cosechadas: %d  â€¢  Decoraciones Colocadas: %d\nPuntos de Prestigio: %d",
-	"prestige.rewards": "Recompensas de Prestigio",
-	"achievements.title": "Logros del Bosque",
-	"achievements.hint": "Completa metas para desbloquear recompensas permanentes y cosmÃ©ticos para tu aldea.",
-	"achievements.progress": "Logros: %d / %d desbloqueados (%d%%)",
-	"toast.welcome_gift": "Regalo de bienvenida: +%d bellotas, de la casa, sin condiciones.",
-	"toast.daily_login": "Â¡Racha de %d dÃ­as! Encontraste %d bellotas de bono.",
-	"toast.freeze": "â„ï¸ CongelaciÃ³n de racha disponible â€” Â¡un dÃ­a perdido no romperÃ¡ tu racha!",
-	"toast.tutorial": "Tu aldea estÃ¡ lista. Empieza con las casillas vacÃ­as.",
-	"toast.energy_granted": "Â¡EnergÃ­a recargada, gracias por ver!",
-	"toast.energy_denied": "Espera unos segundos antes de ver otro anuncio.",
-	"toast.decoration_placed": "Â¡Colocaste una nueva decoraciÃ³n en %s!",
-	"toast.decoration_locked": "Bloqueado hasta que tu PuntuaciÃ³n de Aldea alcance %d.",
-	"toast.decoration_afford": "AÃºn no tienes suficientes bellotas â€” vende o cosecha objetos primero.",
-	"toast.sync": "Solicitud de sincronizaciÃ³n de aldea enviada.",
-	"toast.seasonal_none": "No hay recompensa de temporada que reclamar ahora.",
-	"toast.prestige_success": "Â¡Prestigio completo! Tu aldea ha sido reiniciada con bonos permanentes.",
-	"toast.prestige_fail": "Necesitas PuntuaciÃ³n de Aldea %d para prestigiar (Nivel %d).",
-	"golden.title": "ðŸŒŸ Â¡COSECHA LEGENDARIA! ðŸŒŸ",
-	"golden.body": "Â¡Has descubierto la Bellota Dorada!\nEste tesoro legendario paga una cosecha masiva y libera la casilla para nuevo crecimiento.",
-	"golden.btn": "Â¡IncreÃ­ble!",
-	"daily.title": "ðŸŒ… Â¡Bono de Visita Diaria!",
-	"prestige.reached.title": "âœ¨ Â¡PRESTIGIO ALCANZADO! âœ¨",
-	"prestige.reached.msg": "Â¡Tu aldea asciende a Prestigio %d!\nTodas las ganancias futuras de bellotas aumentan un %.0f%%\nSe desbloquea un nuevo nivel de decoraciÃ³n.",
-	"prestige.reached.btn": "Empezar de Nuevo",
-	"settings.title": "Ajustes",
-	"settings.hint": "Configura tu aldea.",
-	"settings.language": "Idioma",
-	"settings.sfx": "Efectos de sonido",
-	"settings.music": "MÃºsica",
-	"settings.village_name": "Nombre de la aldea",
-	"settings.reset": "Restablecer datos guardados",
-	"pets.title": "Mascotas",
-	"pets.hint": "CompaÃ±eros que viven en tu aldea y otorgan bonos pasivos.",
-	"pets.adopt": "Adoptar",
-	"pets.active": "Activo",
-	"pets.owned": "PoseÃ­do",
-	"offline.hours": "Has estado fuera %.1f horas. Bono de bienvenida estimado: %d bellotas (basado en PuntuaciÃ³n de Aldea %d Ã— multiplicador de prestigio %.2fx).",
-	"offline.play": "Â¡Juega a diario para acumular bonos fuera de lÃ­nea! Tu aldea genera bellotas mientras estÃ¡s ausente.",
-	"offline.welcome": "Â¡Bienvenido de vuelta! Tu aldea generÃ³ %d bellotas mientras estabas fuera.",
-	"mission.claimed": "Reclamado",
-	"mission.claim": "Reclamar",
-	"mission.finish": "Termina esa meta antes de reclamar su recompensa.",
-	"leaderboard.title": "Tabla de la Disputa â€” Liga del Bosque:",
-	"marker.you": " (TÃš)",
-	"history.title": "Pagos recientes:",
-	"history.empty": "AÃºn no hay pagos. Â¡Tu primera visita garantiza una respuesta del rival!",
-	"response.hit": "Te devolvieron la broma",
-	"response.quiet": "Salida tranquila",
-}
 
 func _t(key: String, args: Array = []) -> String:
-	var dict: Dictionary = UI_EN if language == "en" else UI_ES
-	var text: String = dict[key] if dict.has(key) else key
-	if args.size() > 0:
-		text = text % args
-	return text
+    return I18n.t(key, args)
 
 var header_label: Label
 var coins_label: Label
@@ -350,7 +135,7 @@ func _build_settings_tab() -> Control:
 	lang_en.pressed.connect(_on_settings_language_en)
 	lang_box.add_child(lang_en)
 	var lang_es := Button.new()
-	lang_es.text = "EspaÃ±ol"
+	lang_es.text = "Español"
 	lang_es.pressed.connect(_on_settings_language_es)
 	lang_box.add_child(lang_es)
 	container.add_child(lang_box)
@@ -401,12 +186,12 @@ func _build_settings_tab() -> Control:
 
 
 func _on_settings_language_en() -> void:
-	language = "en"
+	I18n.set_language("en")
 	_refresh_all()
 
 
 func _on_settings_language_es() -> void:
-	language = "es"
+	I18n.set_language("es")
 	_refresh_all()
 
 
@@ -998,7 +783,7 @@ func _build_prestige_tab() -> Control:
 		var reward_info := VBoxContainer.new()
 		reward_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var r_title := Label.new()
-		r_title.text = "Level %d: %s â€” %s" % [int(reward["level"]), reward["name"], reward["description"]]
+		r_title.text = "Level %d: %s — %s" % [int(reward["level"]), reward["name"], reward["description"]]
 		r_title.add_theme_font_size_override("font_size", 16)
 		reward_info.add_child(r_title)
 		var r_unlock := Label.new()
@@ -1098,7 +883,7 @@ func _on_cell_pressed(i: int) -> void:
 			if GameState.collect_tile(i):
 				SfxManager.play_collect()
 				_animate_cell(i)
-				_spawn_floating_text("HARVEST! ðŸŒŸ", grid_buttons[i].global_position + Vector2(10, 0), Color("#d99f36"), 22)
+				_spawn_floating_text("HARVEST! 🌟", grid_buttons[i].global_position + Vector2(10, 0), Color("#d99f36"), 22)
 				_spawn_burst_particles(grid_buttons[i].global_position + Vector2(35, 35), Color("#e4b84f"), 16)
 				# Moment of delight: First Golden Acorn harvest
 				if not first_golden_harvest:
@@ -1115,7 +900,7 @@ func _on_cell_pressed(i: int) -> void:
 			SfxManager.play_merge(GameState.combo_count)
 			_animate_merge(first_cell, i)
 			_flash_combo_indicator(GameState.combo_count)
-			var txt := "+%d ðŸŒ°" % GameState.sell_value(GameState.grid[i])
+			var txt := "+%d 🌰" % GameState.sell_value(GameState.grid[i])
 			if GameState.combo_count > 1:
 				txt += " COMBO x%d!" % GameState.combo_count
 			_spawn_floating_text(txt, grid_buttons[i].global_position + Vector2(15, 0), Color("#2e5c1e"), 20 if GameState.combo_count > 1 else 18)
@@ -1139,7 +924,7 @@ func _show_golden_harvest_celebration(cell_index: int) -> void:
 	content.add_theme_constant_override("separation", 16)
 
 	var title := Label.new()
-	title.text = "ðŸŒŸ LEGENDARY HARVEST! ðŸŒŸ"
+	title.text = "🌟 LEGENDARY HARVEST! 🌟"
 	title.add_theme_font_size_override("font_size", 28)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(title)
@@ -1199,7 +984,7 @@ func _spawn_floating_text(text: String, at_pos: Vector2, color: Color = Color("#
 func _spawn_burst_particles(at_pos: Vector2, color: Color, count: int = 8) -> void:
 	for i in range(count):
 		var particle := Label.new()
-		particle.text = ["âœ¨", "â­", "ðŸ’«", "âœ¦"][randi() % 4]
+		particle.text = ["✨", "⭐", "💫", "✦"][randi() % 4]
 		particle.top_level = true
 		particle.position = at_pos + Vector2(randf_range(-10, 10), randf_range(-10, 10))
 		particle.add_theme_font_size_override("font_size", 16)
@@ -1419,7 +1204,7 @@ func _refresh_all() -> void:
 	if combo_label != null:
 		combo_label.text = _t("combo") % [GameState.best_combo, GameState.occupied_cells(), GameState.GRID_ROWS * GameState.GRID_COLS]
 		if GameState.occupied_cells() >= GameState.GRID_ROWS * GameState.GRID_COLS - 3:
-			combo_label.text += "  â€¢  " + _t("board.full")
+			combo_label.text += "  •  " + _t("board.full")
 	var current_rating: int = GameState.village_rating()
 	rating_label.text = _t("rating") % current_rating
 	rating_bar.max_value = maxf(float(GameState.max_possible_rating()), float(current_rating + 50))
@@ -1434,8 +1219,8 @@ func _refresh_all() -> void:
 		var r_data: Dictionary = GameState.rivals_data[r_idx]
 		var btn: Button = rival_target_buttons[r_idx]
 		var is_selected: bool = (r_idx == selected_rival_index)
-		btn.text = "%s%s\nRating %d â€¢ %d pts\n[%s]" % [
-			"ðŸŽ¯ " if is_selected else "",
+		btn.text = "%s%s\nRating %d • %d pts\n[%s]" % [
+			"🎯 " if is_selected else "",
 			r_data["name"],
 			int(r_data["rating"]),
 			int(r_data["score"]),
@@ -1457,7 +1242,7 @@ func _refresh_all() -> void:
 		var rank := 1
 		for entry in GameState.feud_leaderboard():
 			var marker := _t("marker.you") if entry.get("player", false) else ""
-			lines.append("%d. %s%s  â€¢  %d pts  â€¢  Rating %d  [%s]" % [rank, entry["name"], marker, entry["score"], entry["rating"], entry.get("trait", "")])
+			lines.append("%d. %s%s  •  %d pts  •  Rating %d  [%s]" % [rank, entry["name"], marker, entry["score"], entry["rating"], entry.get("trait", "")])
 			rank += 1
 		leaderboard_label.text = "\n".join(lines)
 
@@ -1471,7 +1256,7 @@ func _refresh_all() -> void:
 		else:
 			for event in GameState.payback_history:
 				var response := _t("response.hit") if bool(event.get("got_hit", false)) else _t("response.quiet")
-				history_lines.append("%s  â€¢  %s  â€¢  +%d acorns  â€¢  %s" % [event.get("date", ""), event.get("rival", "Rival"), int(event.get("amount", 0)), response])
+				history_lines.append("%s  •  %s  •  +%d acorns  •  %s" % [event.get("date", ""), event.get("rival", "Rival"), int(event.get("amount", 0)), response])
 		history_label.text = "\n".join(history_lines)
 
 	for i in range(grid_buttons.size()):
@@ -1512,7 +1297,7 @@ func _refresh_all() -> void:
 		var icon_lbl: Label = card_ui["icon"]
 		var title_lbl: Label = card_ui["title"]
 		var desc_lbl: Label = card_ui["desc"]
-		icon_lbl.text = entry.get("icon", "â“")
+		icon_lbl.text = entry.get("icon", "❓")
 		if entry["discovered"]:
 			title_lbl.text = "Tier %d: %s (Value: %d acorns)" % [entry["tier"], entry["name"], int(entry["sell_value"])]
 			desc_lbl.text = entry["description"]
@@ -1573,7 +1358,7 @@ func _refresh_all() -> void:
 	if offline_label != null:
 		var preview: Dictionary = GameState.get_offline_reward_preview()
 		if preview["hours"] > 0.1:
-			offline_label.text = "You were away for %.1f hours. Estimated welcome-back bonus: %d acorns (based on Village Rating %d Ã— prestige multiplier %.2fx)." % [
+			offline_label.text = "You were away for %.1f hours. Estimated welcome-back bonus: %d acorns (based on Village Rating %d × prestige multiplier %.2fx)." % [
 				preview["hours"], preview["coins"], GameState.village_rating(), GameState.get_prestige_multiplier()
 			]
 		else:
@@ -1599,13 +1384,13 @@ func _refresh_all() -> void:
 		if icon != null:
 			var reward: Dictionary = GameState.PRESTIGE_REWARDS[i]
 			if int(reward["level"]) <= GameState.prestige_level:
-				icon.text = "âœ¨"
+				icon.text = "✨"
 				icon.add_theme_color_override("font_color", Color("#e4b84f"))
 			elif int(reward["level"]) == GameState.prestige_level + 1 and can_prestige:
-				icon.text = "ðŸŽ¯"
+				icon.text = "🎯"
 				icon.add_theme_color_override("font_color", Color("#d98c73"))
 			else:
-				icon.text = "ðŸ”’"
+				icon.text = "🔒"
 				icon.add_theme_color_override("font_color", Color("#9b8b7a"))
 
 	# Achievements tab refresh
@@ -1645,10 +1430,10 @@ func _refresh_all() -> void:
 			ach_hbox.add_child(ach_info)
 
 			if ach["unlocked"]:
-				ach_icon.text = "ðŸ†"
+				ach_icon.text = "🏆"
 				ach_panel.modulate = Color(1, 1, 1)
 			else:
-				ach_icon.text = "ðŸ”’"
+				ach_icon.text = "🔒"
 				ach_panel.modulate = Color(0.7, 0.7, 0.7)
 
 			achievements_box.add_child(ach_panel)
@@ -1666,7 +1451,7 @@ func _refresh_all() -> void:
 									action.text = _t("pets.active")
 									action.disabled = true
 								else:
-									action.text = _t("pets.active") + " ✓"
+									action.text = _t("pets.active") + " ?"
 									action.disabled = false
 								cost_label.text = ""
 						else:
@@ -1720,3 +1505,5 @@ func set_script_variable(key: String, value: Variant) -> void:
 
 func get_script_variable(key: String) -> Variant:
 	return _script_vars.get(key)
+
+
