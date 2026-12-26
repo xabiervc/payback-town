@@ -9,3 +9,4 @@ export_credentials.cfg
 .import/
 android/
 *.tmp
+user://save.json

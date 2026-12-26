@@ -103,6 +103,7 @@ var total_paybacks_done: int = 0
 ## Pet companions state
 var pets_owned: Array = []
 var active_pet_id: String = ""
+var save_version: int = 1
 var village_rating_peak: int = 0
 var discovered_tiers_count: int = 0
 var season_wins: int = 0
@@ -847,9 +848,10 @@ func _load_game() -> void:
 	achievements_unlocked = parsed.get("achievements_unlocked", [])
 	last_save_unix = parsed.get("last_save_unix", 0)
 	offline_coins_accumulated = parsed.get("offline_coins_accumulated", 0)
-	var save_version: int = int(parsed.get("save_version", 1))
+	save_version = int(parsed.get("save_version", 1))
 	if save_version < SAVE_VERSION:
 		_migrate_save(parsed, save_version)
+		save_version = SAVE_VERSION
 	pets_owned = parsed.get("pets_owned", [])
 	if not (pets_owned is Array):
 		pets_owned = []
