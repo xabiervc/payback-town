@@ -4,6 +4,10 @@ extends Control
 
 var decoration_count: int = 0
 var owned_decorations: Array = []
+var animation_time: float = 0.0
+var critter_anim_offset: float = 0.0
+var seasonal_decor: String = ""
+var prestige_level: int = 0
 
 
 func set_decoration_count(value: int) -> void:
@@ -17,10 +21,33 @@ func set_decorations(owned: Array) -> void:
 	queue_redraw()
 
 
+func set_seasonal_decor(icon: String) -> void:
+	seasonal_decor = icon
+	queue_redraw()
+
+
+func set_prestige_level(level: int) -> void:
+	prestige_level = level
+	queue_redraw()
+
+
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	custom_minimum_size = Vector2(0, 190)
 	resized.connect(queue_redraw)
+	queue_redraw()
+
+	# Animation timer for living village
+	var anim_timer := Timer.new()
+	anim_timer.wait_time = 0.05
+	anim_timer.autostart = true
+	anim_timer.timeout.connect(_on_animation_tick)
+	add_child(anim_timer)
+
+
+func _on_animation_tick() -> void:
+	animation_time += 0.05
+	critter_anim_offset = sin(animation_time * 2.0) * 3.0
 	queue_redraw()
 
 
@@ -151,10 +178,79 @@ func _draw() -> void:
 		draw_line(Vector2(sx + 18, sy - 22), Vector2(sx + 24, sy - 22), Color("#ffe875"), 2.0)
 		draw_line(Vector2(sx, sy - 40), Vector2(sx, sy - 46), Color("#ffe875"), 2.0)
 
-	# Cute resident critter standing in the yard
-	var critter_x := house_x - 18
-	var critter_y := h * 0.77
+	# Cute resident critter standing in the yard (animated!)
+	var critter_x := house_x - 18 + critter_anim_offset
+	var critter_y := h * 0.77 + sin(animation_time * 3.0) * 1.5
 	draw_circle(Vector2(critter_x, critter_y), 11, Color("#8b6f5a"))
 	draw_circle(Vector2(critter_x - 4, critter_y - 2), 4, Color("#493b3b"))
 	draw_circle(Vector2(critter_x - 5, critter_y - 3), 1.5, Color("#ffffff"))
 	draw_circle(Vector2(critter_x + 8, critter_y + 2), 8, Color("#6d523f"))
+
+	# Animated chimney smoke
+	var smoke_x := house_x + house_w * 0.77
+	var smoke_base_y := house_y - 30
+	for i in range(3):
+		var smoke_offset := fmod(animation_time * 30.0 + i * 20.0, 60.0)
+		var smoke_y := smoke_base_y - smoke_offset
+		var smoke_alpha := 1.0 - (smoke_offset / 60.0)
+		var smoke_size := 6.0 + smoke_offset * 0.3
+		if smoke_y > house_y - 50:
+			draw_circle(Vector2(smoke_x + sin(animation_time + i) * 3.0, smoke_y), smoke_size, Color(1, 1, 1, smoke_alpha * 0.35))
+
+	# Seasonal visual indicator (if seasonal event active)
+	# This would be set by the main script based on GameState.get_current_seasonal_event()
+	if seasonal_decor != "":
+		var season_icon_y := h * 0.15
+		draw_circle(Vector2(w * 0.5, season_icon_y), 20, Color(1, 1, 1, 0.2))
+		var season_label := Label.new()
+		season_label.text = seasonal_decor
+		season_label.add_theme_font_size_override("font_size", 24)
+		# Just draw the icon directly
+		if seasonal_decor == "🍂":
+			# Autumn leaves falling
+			for j in range(5):
+				var leaf_x := w * (0.3 + j * 0.1) + sin(animation_time * 2.0 + j) * 10.0
+				var leaf_y := h * 0.1 + fmod(animation_time * 50.0 + j * 30.0, h * 0.5)
+				draw_circle(Vector2(leaf_x, leaf_y), 4, Color("#d98c73"))
+		elif seasonal_decor == "❄️":
+			# Snowflakes
+			for j in range(8):
+				var snow_x := w * (0.1 + j * 0.11) + sin(animation_time + j) * 15.0
+				var snow_y := fmod(animation_time * 30.0 + j * 40.0, h)
+				draw_circle(Vector2(snow_x, snow_y), 3, Color(1, 1, 1, 0.8))
+		elif seasonal_decor == "🌸":
+			# Cherry blossoms
+			for j in range(6):
+				var blossom_x := w * (0.2 + j * 0.13)
+				var blossom_y := h * 0.15 + sin(animation_time * 1.5 + j * 1.0) * 5.0
+				draw_circle(Vector2(blossom_x, blossom_y), 5, Color("#ffb7c5"))
+				draw_circle(Vector2(blossom_x + 4, blossom_y - 2), 4, Color("#ffb7c5"))
+				draw_circle(Vector2(blossom_x - 3, blossom_y - 3), 4, Color("#ffb7c5"))
+
+	# Active pet in the yard
+	var pet: Dictionary = GameState.get_active_pet()
+	if not pet.is_empty():
+		var px := w * 0.62
+		var py := h * 0.72 + sin(animation_time * 3.0) * 1.5
+		draw_circle(Vector2(px, py), 13, Color("#8b6f5a"))
+		draw_circle(Vector2(px - 5, py - 3), 5, Color("#493b3b"))
+		draw_circle(Vector2(px - 6, py - 4), 2, Color("#ffffff"))
+
+	# Fireflies at night (when many decorations placed)
+	if decoration_count >= 4:
+		for j in range(3):
+			var fly_x := w * (0.2 + j * 0.25) + sin(animation_time * 1.2 + j * 2.0) * 20.0
+			var fly_y := h * (0.35 + j * 0.1) + cos(animation_time * 1.5 + j) * 10.0
+			var fly_alpha := 0.5 + sin(animation_time * 3.0 + j) * 0.5
+			draw_circle(Vector2(fly_x, fly_y), 3, Color("#fff8e9", fly_alpha))
+
+	# Prestige glow effect on cottage
+	if prestige_level > 0:
+		var prestige_glow := sin(animation_time * 2.0) * 0.15 + 0.85
+		draw_rect(Rect2(house_x - 5, house_y - 5, house_w + 10, house_h + 10), Color("#e4b84f", prestige_glow * 0.1))
+		# Prestige level indicator - draw stars above house
+		for p in range(prestige_level):
+			var star_x := house_x + house_w * 0.5 + (p - prestige_level * 0.5) * 14.0
+			var star_y := house_y - 15 + sin(animation_time * 2.0 + p) * 3.0
+			draw_circle(Vector2(star_x, star_y), 5, Color("#e4b84f", 0.9))
+			draw_circle(Vector2(star_x, star_y), 3, Color("#fff8e9", 0.9))
