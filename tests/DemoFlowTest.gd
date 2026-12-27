@@ -238,9 +238,90 @@ func _ready() -> void:
 	_assert(GameState.try_daily_payback(0)["success"], "payback for achievement")
 	_assert(GameState.achievements_unlocked.has("payback_1"), "payback_1 unlocked by real action")
 
+	# === Test 7: Robust saving — atomic write, .bak, corruption recovery ===
+	# Save a valid game (state A)
+	GameState.reset_for_tests()
+	GameState.coins = 999
+	GameState.tutorial_completed = true
+	GameState._save_game()
+	_assert(FileAccess.file_exists(TEST_SAVE_PATH), "save file exists after _save_game()")
+	_assert(not FileAccess.file_exists(TEST_SAVE_PATH + ".tmp"), "no temp file left after save")
+
+	# Save again (state B) — this rotates state A into .bak
+	GameState.coins = 500
+	GameState._save_game()
+	var bak_path := TEST_SAVE_PATH + ".bak"
+	_assert(FileAccess.file_exists(bak_path), ".bak file created during save")
+
+	# Corrupt the main save (state B), verify .bak recovery (state A = 999 coins)
+	var bad_f := FileAccess.open(TEST_SAVE_PATH, FileAccess.WRITE)
+	bad_f.store_string("this is not valid json {{{")
+	bad_f.close()
+	# Reload should fall back to .bak
+	GameState.reset_for_tests()
+	GameState.SAVE_PATH = TEST_SAVE_PATH
+	GameState._load_game()
+	_assert(GameState.coins == 999, "recovered coins from .bak after main save corruption: %d" % GameState.coins)
+
+	# Test: empty save file -> defaults
+	var empty_f := FileAccess.open(TEST_SAVE_PATH, FileAccess.WRITE)
+	empty_f.store_string("")
+	empty_f.close()
+	GameState.reset_for_tests()
+	GameState.SAVE_PATH = TEST_SAVE_PATH
+	GameState._load_game()
+	_assert(GameState.coins == 20, "empty save file resets coins to default: %d" % GameState.coins)
+
+	# Test: truncated save file -> defaults
+	var trunc_f := FileAccess.open(TEST_SAVE_PATH, FileAccess.WRITE)
+	trunc_f.store_string('{"player_village_name": "Test", "coins":')
+	trunc_f.close()
+	GameState.reset_for_tests()
+	GameState.SAVE_PATH = TEST_SAVE_PATH
+	GameState._load_game()
+	_assert(GameState.coins == 20, "truncated save file resets coins to default: %d" % GameState.coins)
+
+	# Test: future-version save file -> loads with defaults for missing fields
+	var future_save: Dictionary = {
+		"coins": 777,
+		"save_version": 99,
+		"player_village_name": "Future Village"
+	}
+	var future_f := FileAccess.open(TEST_SAVE_PATH, FileAccess.WRITE)
+	future_f.store_string(JSON.stringify(future_save))
+	future_f.close()
+	GameState.reset_for_tests()
+	GameState.SAVE_PATH = TEST_SAVE_PATH
+	GameState._load_game()
+	_assert(GameState.coins == 777, "future-version save preserves coins: %d" % GameState.coins)
+	_assert(GameState.save_version == 99, "future-version save keeps its version: %d" % GameState.save_version)
+	_assert(GameState.player_village_name == "Future Village", "future-version save preserves name: %s" % GameState.player_village_name)
+
+	# Test: missing-key save file -> defaults for missing keys
+	var partial_save: Dictionary = {
+		"coins": 42,
+		"save_version": GameState.SAVE_VERSION
+	}
+	var partial_f := FileAccess.open(TEST_SAVE_PATH, FileAccess.WRITE)
+	partial_f.store_string(JSON.stringify(partial_save))
+	partial_f.close()
+	GameState.reset_for_tests()
+	GameState.SAVE_PATH = TEST_SAVE_PATH
+	GameState._load_game()
+	_assert(GameState.coins == 42, "missing-key save preserves present coins: %d" % GameState.coins)
+	_assert(GameState.player_village_name == "Your Hollow", "missing-key save uses default name: %s" % GameState.player_village_name)
+
+	# Clean up test files
+	if FileAccess.file_exists(TEST_SAVE_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SAVE_PATH))
+	if FileAccess.file_exists(TEST_SAVE_PATH + ".bak"):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SAVE_PATH + ".bak"))
+	if FileAccess.file_exists(TEST_SAVE_PATH + ".tmp"):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SAVE_PATH + ".tmp"))
+
 	# === Summary ===
 	if failures.is_empty():
-		print("DEMO_FLOW_PASS: spawn → merge → reward → decoration → rivals → discoveries → sync → language → migration → pets → offline → cap → achievements")
+		print("DEMO_FLOW_PASS: spawn → merge → reward → decoration → rivals → discoveries → sync → language → migration → pets → offline → cap → achievements → save robustness")
 		get_tree().quit(0)
 	else:
 		print("DEMO_FLOW_FAIL: %d failure(s):" % failures.size())

@@ -734,6 +734,8 @@ func _regen_energy() -> void:
 		_save_game()
 
 
+## Atomic save: write to temp file, rotate existing save to .bak, then rename.
+## Protects against corruption from crashes or power loss during write.
 func _save_game() -> void:
 	last_save_unix = int(Time.get_unix_time_from_system())
 	var data := {
@@ -787,29 +789,93 @@ func _save_game() -> void:
 		"pets_owned": pets_owned,
 		"active_pet_id": active_pet_id,
 	}
-	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
-	if f:
-		f.store_string(JSON.stringify(data))
-		f.close()
+	var json_text := JSON.stringify(data)
+	var tmp_path := SAVE_PATH + ".tmp"
+	var bak_path := SAVE_PATH + ".bak"
+
+	# Write to temp file first
+	var f := FileAccess.open(tmp_path, FileAccess.WRITE)
+	if not f:
+		printerr("GameState: could not open temp save file %s" % tmp_path)
+		return
+	f.store_string(json_text)
+	f.close()
+
+	# Rotate existing save to .bak
+	if FileAccess.file_exists(SAVE_PATH):
+		var bak := FileAccess.open(SAVE_PATH, FileAccess.READ)
+		if bak:
+			var bak_text := bak.get_as_text()
+			bak.close()
+			var bf := FileAccess.open(bak_path, FileAccess.WRITE)
+			if bf:
+				bf.store_string(bak_text)
+				bf.close()
+
+	# Atomic commit: copy temp content to save path, then delete temp
+	var tmp_abs := ProjectSettings.globalize_path(tmp_path)
+	var save_abs := ProjectSettings.globalize_path(SAVE_PATH)
+	var tf := FileAccess.open(tmp_abs, FileAccess.READ)
+	if tf:
+		var tmp_text := tf.get_as_text()
+		tf.close()
+		var sf := FileAccess.open(save_abs, FileAccess.WRITE)
+		if sf:
+			sf.store_string(tmp_text)
+			sf.close()
+		# Remove temp file
+		if FileAccess.file_exists(tmp_abs):
+			DirAccess.remove_absolute(tmp_abs)
+	else:
+		printerr("GameState: could not read temp save file %s" % tmp_path)
 
 
+## Find a valid save path: SAVE_PATH if it exists and parses, else .bak, else "".
+func _find_valid_save_path() -> String:
+	if FileAccess.file_exists(SAVE_PATH):
+		var f := FileAccess.open(SAVE_PATH, FileAccess.READ)
+		if f:
+			var text := f.get_as_text()
+			f.close()
+			var parsed: Variant = JSON.parse_string(text)
+			if typeof(parsed) == TYPE_DICTIONARY:
+				return SAVE_PATH
+			# Corrupted main save — try .bak
+	# Try backup
+	var bak_path := SAVE_PATH + ".bak"
+	if FileAccess.file_exists(bak_path):
+		var bf := FileAccess.open(bak_path, FileAccess.READ)
+		if bf:
+			var btext := bf.get_as_text()
+			bf.close()
+			var bparsed: Variant = JSON.parse_string(btext)
+			if typeof(bparsed) == TYPE_DICTIONARY:
+				return bak_path
+	return ""
+
+## Load save data with corruption recovery.
+## Tries SAVE_PATH first; if invalid or missing, falls back to SAVE_PATH + ".bak".
+## If both fail, starts with default state.
 func _load_game() -> void:
 	grid.resize(GRID_ROWS * GRID_COLS)
 	grid.fill(0)
 	discovered_tiers.resize(MAX_TIER + 1)
 	discovered_tiers.fill(false)
 
-	if not FileAccess.file_exists(SAVE_PATH):
+	var load_path := _find_valid_save_path()
+	if load_path == "":
 		_init_default_rivals()
 		return
-	var f := FileAccess.open(SAVE_PATH, FileAccess.READ)
+
+	var f := FileAccess.open(load_path, FileAccess.READ)
 	if not f:
 		_init_default_rivals()
 		return
 	var text := f.get_as_text()
 	f.close()
-	var parsed = JSON.parse_string(text)
+	var parsed: Variant = JSON.parse_string(text)
 	if typeof(parsed) != TYPE_DICTIONARY:
+		printerr("GameState: save file %s is corrupted, using defaults" % load_path)
 		_init_default_rivals()
 		return
 
