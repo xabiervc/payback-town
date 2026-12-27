@@ -1,0 +1,104 @@
+{
+  "version": 1,
+  "grid": {
+    "rows": 5,
+    "cols": 4,
+    "max_tier": 6,
+    "cell_size": 70
+  },
+  "spawn": {
+    "energy_max": 5,
+    "regen_seconds": 30.0,
+    "combo_window_seconds": 8
+  },
+  "tiers": [
+    {"tier": 0, "name": "", "icon": "", "description": "", "sell_value": 0},
+    {"tier": 1, "name": "Acorn", "icon": "🌰", "description": "Freshly fallen woodland acorn. The basic currency and seed of the hollow.", "sell_value": 4},
+    {"tier": 2, "name": "Pinecone", "icon": "🍍", "description": "Crisp evergreen pinecone. Twice as sturdy as a simple acorn.", "sell_value": 16},
+    {"tier": 3, "name": "Berry Basket", "icon": "🍓", "description": "Sweet wild forest berries. Critters love trading for this harvest.", "sell_value": 36},
+    {"tier": 4, "name": "Honeycomb", "icon": "🍯", "description": "Rich golden comb from forest bees. Highly prized at the woodland market.", "sell_value": 64},
+    {"tier": 5, "name": "Treasure Chest", "icon": "🧺", "description": "Buried hollow stash filled with polished forest trinkets and coins.", "sell_value": 100},
+    {"tier": 6, "name": "Golden Acorn", "icon": "✨", "description": "Legendary woodland treasure! Radiates warm autumn energy. Tap to collect a massive harvest!", "sell_value": 144}
+  ],
+  "decorations": [
+    {"name": "Acorn Pile", "cost": 15, "rating": 4, "unlock_rating": 0},
+    {"name": "Pinecone Fence", "cost": 40, "rating": 10, "unlock_rating": 0},
+    {"name": "Mud Puddle Trap", "cost": 70, "rating": 16, "unlock_rating": 10},
+    {"name": "Berry Bush", "cost": 120, "rating": 26, "unlock_rating": 20},
+    {"name": "Treehouse Lookout", "cost": 220, "rating": 45, "unlock_rating": 40},
+    {"name": "Golden Acorn Statue", "cost": 400, "rating": 80, "unlock_rating": 70}
+  ],
+  "pets": [
+    {"id": "raccoon", "name": "Raccoon", "icon": "🦝", "description": "+10 % acorns from merges", "cost": 0, "bonus_type": "merge_income", "bonus_value": 0.10},
+    {"id": "fox", "name": "Fox", "icon": "🦊", "description": "+1 merge energy capacity", "cost": 200, "bonus_type": "energy_cap", "bonus_value": 1.0},
+    {"id": "hedgehog", "name": "Hedgehog", "icon": "🦔", "description": "+5 % village rating from decorations", "cost": 500, "bonus_type": "rating_bonus", "bonus_value": 0.05},
+    {"id": "owl", "name": "Owl", "icon": "🦉", "description": "+20 % offline income", "cost": 1000, "bonus_type": "offline_income", "bonus_value": 0.20},
+    {"id": "squirrel", "name": "Squirrel", "icon": "🐿️", "description": "+1 acorn on daily payback", "cost": 2000, "bonus_type": "payback_bonus", "bonus_value": 1.0}
+  ],
+  "seasonal_events": [
+    {"id": "harvest_festival", "name": "Harvest Festival", "description": "Golden acorns rain from the canopy. Foraging yields double rewards!", "duration_days": 7, "icon": "🍂", "bonus_forage": 2.0, "bonus_merge": 1.0, "special_reward": {"type": "decoration", "index": 0, "count": 3}},
+    {"id": "berry_bonanza", "name": "Berry Bonanza", "description": "Wild berries are ripe for the picking. Berry Baskets appear more often!", "duration_days": 7, "icon": "🍓", "bonus_forage": 1.0, "bonus_merge": 1.5, "special_reward": {"type": "decoration", "index": 3, "count": 1}},
+    {"id": "pinecone_parade", "name": "Pinecone Parade", "description": "The forest floor is carpeted in pinecones. Perfect for building fences!", "duration_days": 7, "icon": "🍍", "bonus_forage": 1.0, "bonus_merge": 1.0, "special_reward": {"type": "decoration", "index": 1, "count": 2}},
+    {"id": "honey_harvest", "name": "Honey Harvest", "description": "Bees are busy and honeycombs overflow. Sweet rewards await!", "duration_days": 7, "icon": "🍯", "bonus_forage": 1.5, "bonus_merge": 1.2, "special_reward": {"type": "coins", "amount": 500}},
+    {"id": "treasure_hunt", "name": "Treasure Hunt", "description": "Ancient hollow stashes surface. Treasure Chests merge faster!", "duration_days": 7, "icon": "🧺", "bonus_forage": 1.0, "bonus_merge": 1.3, "special_reward": {"type": "decoration", "index": 4, "count": 1}},
+    {"id": "golden_week", "name": "Golden Week", "description": "The rarest acorns gleam brighter. Golden Acorn harvests are doubled!", "duration_days": 7, "icon": "✨", "bonus_forage": 1.0, "bonus_merge": 1.0, "special_reward": {"type": "prestige_points", "amount": 10}}
+  ],
+  "prestige": {
+    "base_cost": 1000,
+    "multiplier_per_level": 0.15,
+    "max_level": 10,
+    "rewards": [
+      {"level": 1, "name": "Acorn Ancestor", "multiplier": 0.15, "description": "All acorn gains increased by 15%", "unlock": "Golden border on village name"},
+      {"level": 2, "name": "Pinecone Patriarch", "multiplier": 0.30, "description": "All acorn gains increased by 30%", "unlock": "Sparkle trail on merges"},
+      {"level": 3, "name": "Berry Baron", "multiplier": 0.45, "description": "All acorn gains increased by 45%", "unlock": "Custom village banner"},
+      {"level": 4, "name": "Honey Herald", "multiplier": 0.60, "description": "All acorn gains increased by 60%", "unlock": "Honey drip animation"},
+      {"level": 5, "name": "Treasure Titan", "multiplier": 0.75, "description": "All acorn gains increased by 75%", "unlock": "Chest glow effect"},
+      {"level": 6, "name": "Golden Guardian", "multiplier": 0.90, "description": "All acorn gains increased by 90%", "unlock": "Golden acorn particle trail"},
+      {"level": 7, "name": "Forest Sovereign", "multiplier": 1.05, "description": "All acorn gains increased by 105%", "unlock": "Seasonal crown cosmetic"},
+      {"level": 8, "name": "Woodland Warden", "multiplier": 1.20, "description": "All acorn gains increased by 120%", "unlock": "Ambient firefly swarm"},
+      {"level": 9, "name": "Canopy King", "multiplier": 1.35, "description": "All acorn gains increased by 135%", "unlock": "Animated sky background"},
+      {"level": 10, "name": "Eternal Elder", "multiplier": 1.50, "description": "All acorn gains increased by 150%", "unlock": "Prestige hall of fame entry"}
+    ]
+  },
+  "achievements": [
+    {"id": "first_merge", "name": "First Steps", "description": "Complete your first merge", "tier": 1, "reward": {"type": "coins", "amount": 50}, "target": 1, "stat": "merges_total"},
+    {"id": "merge_master_10", "name": "Merge Apprentice", "description": "Perform 10 merges", "tier": 2, "reward": {"type": "coins", "amount": 100}, "target": 10, "stat": "merges_total"},
+    {"id": "merge_master_100", "name": "Merge Master", "description": "Perform 100 merges", "tier": 3, "reward": {"type": "decoration", "index": 0, "count": 1}, "target": 100, "stat": "merges_total"},
+    {"id": "merge_master_1000", "name": "Merge Legend", "description": "Perform 1,000 merges", "tier": 4, "reward": {"type": "decoration", "index": 1, "count": 1}, "target": 1000, "stat": "merges_total"},
+    {"id": "golden_acorn_1", "name": "Golden Touch", "description": "Harvest your first Golden Acorn", "tier": 2, "reward": {"type": "coins", "amount": 200}, "target": 1, "stat": "golden_harvested"},
+    {"id": "golden_acorn_10", "name": "Midas Hollow", "description": "Harvest 10 Golden Acorns", "tier": 3, "reward": {"type": "decoration", "index": 5, "count": 1}, "target": 10, "stat": "golden_harvested"},
+    {"id": "decorator_1", "name": "Interior Designer", "description": "Place your first decoration", "tier": 1, "reward": {"type": "coins", "amount": 50}, "target": 1, "stat": "decorations_placed"},
+    {"id": "decorator_10", "name": "Village Architect", "description": "Place 10 decorations", "tier": 2, "reward": {"type": "coins", "amount": 300}, "target": 10, "stat": "decorations_placed"},
+    {"id": "decorator_50", "name": "Master Builder", "description": "Place 50 decorations", "tier": 3, "reward": {"type": "decoration", "index": 4, "count": 1}, "target": 50, "stat": "decorations_placed"},
+    {"id": "payback_1", "name": "Friendly Neighbor", "description": "Make your first payback visit", "tier": 1, "reward": {"type": "coins", "amount": 50}, "target": 1, "stat": "paybacks_done"},
+    {"id": "payback_30", "name": "Feud Veteran", "description": "Make 30 payback visits", "tier": 2, "reward": {"type": "coins", "amount": 500}, "target": 30, "stat": "paybacks_done"},
+    {"id": "streak_7", "name": "Weekly Wanderer", "description": "Maintain a 7-day login streak", "tier": 2, "reward": {"type": "streak_freeze", "count": 1}, "target": 7, "stat": "streak_count"},
+    {"id": "streak_30", "name": "Monthly Guardian", "description": "Maintain a 30-day login streak", "tier": 3, "reward": {"type": "decoration", "index": 2, "count": 1}, "target": 30, "stat": "streak_count"},
+    {"id": "combo_5", "name": "Combo Initiate", "description": "Reach a 5x merge combo", "tier": 2, "reward": {"type": "coins", "amount": 150}, "target": 5, "stat": "best_combo"},
+    {"id": "combo_15", "name": "Combo Virtuoso", "description": "Reach a 15x merge combo", "tier": 3, "reward": {"type": "coins", "amount": 500}, "target": 15, "stat": "best_combo"},
+    {"id": "rating_100", "name": "Respected Hollow", "description": "Reach 100 Village Rating", "tier": 2, "reward": {"type": "coins", "amount": 200}, "target": 100, "stat": "village_rating_peak"},
+    {"id": "rating_500", "name": "Renowned Village", "description": "Reach 500 Village Rating", "tier": 3, "reward": {"type": "decoration", "index": 3, "count": 1}, "target": 500, "stat": "village_rating_peak"},
+    {"id": "prestige_1", "name": "New Beginnings", "description": "Prestige for the first time", "tier": 3, "reward": {"type": "prestige_points", "amount": 5}, "target": 1, "stat": "prestige_level"},
+    {"id": "discover_all", "name": "Woodland Scholar", "description": "Discover all merge tiers", "tier": 4, "reward": {"type": "decoration", "index": 5, "count": 1}, "target": 6, "stat": "discovered_tiers_count"},
+    {"id": "season_champion", "name": "Season Champion", "description": "Finish a Feud Season in 1st place", "tier": 3, "reward": {"type": "coins", "amount": 1000}, "target": 1, "stat": "season_wins"}
+  ],
+  "missions": [
+    {"id": "merge", "name": "Make your first merge", "target": 1, "reward": 20},
+    {"id": "decorate", "name": "Place your first decoration", "target": 1, "reward": 30},
+    {"id": "payback", "name": "Visit a rival", "target": 1, "reward": 40}
+  ],
+  "rivals": [
+    {"id": "hazel", "name": "Hazel's Hollow", "rating": 40, "score": 8, "trait": "Feisty Competitor", "retaliation": 0.50},
+    {"id": "pip", "name": "Pip's Pinecraft", "rating": 28, "score": 5, "trait": "Quiet Hoarder", "retaliation": 0.30},
+    {"id": "mossy", "name": "Mossy's Burrow", "rating": 55, "score": 12, "trait": "Master Builder", "retaliation": 0.60},
+    {"id": "juniper", "name": "Juniper Junction", "rating": 34, "score": 3, "trait": "Cunning Trickster", "retaliation": 0.40}
+  ],
+  "caps": {
+    "offline_hours": 24.0,
+    "steal_max": 20,
+    "steal_min": 1
+  },
+  "save": {
+    "version": 2
+  }
+}

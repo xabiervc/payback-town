@@ -24,8 +24,10 @@ const COMBO_WINDOW_SECONDS := 8
 const PRESTIGE_BASE_COST := 1000
 const PRESTIGE_MULTIPLIER_PER_LEVEL := 0.15
 const MAX_PRESTIGE_LEVEL := 10
+const ECONOMY_PATH := "res://data/economy.json"
 const SAVE_VERSION := 2
 const OFFLINE_CAP_HOURS := 24.0
+var economy_data: Dictionary = {}
 
 ## Index 0 is unused (tier 0 = empty cell).
 const TIER_NAMES := ["", "Acorn", "Pinecone", "Berry Basket", "Honeycomb", "Treasure Chest", "Golden Acorn"]
@@ -190,7 +192,24 @@ const ACHIEVEMENT_DEFS := [
 var SAVE_PATH := "user://save.json"
 
 
+## Load economy data from data/economy.json.
+## Called at the start of _ready() so all economy values are available
+## before any save/load or gameplay code runs.
+func _load_economy_data() -> void:
+	var f := FileAccess.open(ECONOMY_PATH, FileAccess.READ)
+	if not f:
+		printerr("GameState: could not open %s, using hardcoded defaults" % ECONOMY_PATH)
+		return
+	var text := f.get_as_text()
+	f.close()
+	var parsed: Variant = JSON.parse_string(text)
+	if typeof(parsed) != TYPE_DICTIONARY:
+		printerr("GameState: %s is not a JSON object, using hardcoded defaults" % ECONOMY_PATH)
+		return
+	economy_data = parsed
+
 func _ready() -> void:
+	_load_economy_data()
 	_load_game()
 	_check_daily_login()
 	_check_season()

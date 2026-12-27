@@ -57,6 +57,12 @@ func _ready() -> void:
 		add_child(audit)
 		return
 
+	# Headless schema validation mode: godot --headless --path . --quit --run-schema-test
+	if OS.get_cmdline_args().has("--run-schema-test"):
+		var test := preload("res://tests/schema_test.gd").new()
+		add_child(test)
+		return
+
 	var backdrop := preload("res://scripts/TownBackdrop.gd").new()
 	add_child(backdrop)
 

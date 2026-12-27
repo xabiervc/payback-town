@@ -1,0 +1,174 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Payback Town Economy Schema",
+  "type": "object",
+  "required": ["version", "grid", "spawn", "tiers", "decorations", "pets", "seasonal_events", "prestige", "achievements", "missions", "rivals", "caps", "save"],
+  "properties": {
+    "version": {"type": "integer"},
+    "grid": {
+      "type": "object",
+      "required": ["rows", "cols", "max_tier", "cell_size"],
+      "properties": {
+        "rows": {"type": "integer", "minimum": 1},
+        "cols": {"type": "integer", "minimum": 1},
+        "max_tier": {"type": "integer", "minimum": 1},
+        "cell_size": {"type": "integer", "minimum": 1}
+      }
+    },
+    "spawn": {
+      "type": "object",
+      "required": ["energy_max", "regen_seconds", "combo_window_seconds"],
+      "properties": {
+        "energy_max": {"type": "integer", "minimum": 1},
+        "regen_seconds": {"type": "number", "minimum": 0},
+        "combo_window_seconds": {"type": "number", "minimum": 0}
+      }
+    },
+    "tiers": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["tier", "name", "icon", "description", "sell_value"],
+        "properties": {
+          "tier": {"type": "integer", "minimum": 0},
+          "name": {"type": "string"},
+          "icon": {"type": "string"},
+          "description": {"type": "string"},
+          "sell_value": {"type": "integer", "minimum": 0}
+        }
+      }
+    },
+    "decorations": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["name", "cost", "rating", "unlock_rating"],
+        "properties": {
+          "name": {"type": "string"},
+          "cost": {"type": "integer", "minimum": 0},
+          "rating": {"type": "integer", "minimum": 0},
+          "unlock_rating": {"type": "integer", "minimum": 0}
+        }
+      }
+    },
+    "pets": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "icon", "description", "cost", "bonus_type", "bonus_value"],
+        "properties": {
+          "id": {"type": "string"},
+          "name": {"type": "string"},
+          "icon": {"type": "string"},
+          "description": {"type": "string"},
+          "cost": {"type": "integer", "minimum": 0},
+          "bonus_type": {"type": "string"},
+          "bonus_value": {"type": "number"}
+        }
+      }
+    },
+    "seasonal_events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "description", "duration_days", "icon", "bonus_forage", "bonus_merge", "special_reward"],
+        "properties": {
+          "id": {"type": "string"},
+          "name": {"type": "string"},
+          "description": {"type": "string"},
+          "duration_days": {"type": "integer", "minimum": 1},
+          "icon": {"type": "string"},
+          "bonus_forage": {"type": "number"},
+          "bonus_merge": {"type": "number"},
+          "special_reward": {"type": "object"}
+        }
+      }
+    },
+    "prestige": {
+      "type": "object",
+      "required": ["base_cost", "multiplier_per_level", "max_level", "rewards"],
+      "properties": {
+        "base_cost": {"type": "integer", "minimum": 0},
+        "multiplier_per_level": {"type": "number"},
+        "max_level": {"type": "integer", "minimum": 1},
+        "rewards": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["level", "name", "multiplier", "description", "unlock"],
+            "properties": {
+              "level": {"type": "integer", "minimum": 1},
+              "name": {"type": "string"},
+              "multiplier": {"type": "number"},
+              "description": {"type": "string"},
+              "unlock": {"type": "string"}
+            }
+          }
+        }
+      }
+    },
+    "achievements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "description", "tier", "reward", "target", "stat"],
+        "properties": {
+          "id": {"type": "string"},
+          "name": {"type": "string"},
+          "description": {"type": "string"},
+          "tier": {"type": "integer", "minimum": 1},
+          "reward": {"type": "object"},
+          "target": {"type": "integer", "minimum": 1},
+          "stat": {"type": "string"}
+        }
+      }
+    },
+    "missions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "target", "reward"],
+        "properties": {
+          "id": {"type": "string"},
+          "name": {"type": "string"},
+          "target": {"type": "integer", "minimum": 1},
+          "reward": {"type": "integer", "minimum": 0}
+        }
+      }
+    },
+    "rivals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "rating", "score", "trait", "retaliation"],
+        "properties": {
+          "id": {"type": "string"},
+          "name": {"type": "string"},
+          "rating": {"type": "integer", "minimum": 0},
+          "score": {"type": "integer", "minimum": 0},
+          "trait": {"type": "string"},
+          "retaliation": {"type": "number", "minimum": 0, "maximum": 1}
+        }
+      }
+    },
+    "caps": {
+      "type": "object",
+      "required": ["offline_hours", "steal_max", "steal_min"],
+      "properties": {
+        "offline_hours": {"type": "number", "minimum": 0},
+        "steal_max": {"type": "integer", "minimum": 1},
+        "steal_min": {"type": "integer", "minimum": 1}
+      }
+    },
+    "save": {
+      "type": "object",
+      "required": ["version"],
+      "properties": {
+        "version": {"type": "integer", "minimum": 1}
+      }
+    }
+  }
+}
