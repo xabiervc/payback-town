@@ -69,6 +69,12 @@ func _ready() -> void:
 		add_child(runner)
 		return
 
+	# Headless economy simulation: godot --headless --path . --quit --run-economy-sim
+	if OS.get_cmdline_args().has("--run-economy-sim"):
+		var sim: Node = preload("res://tests/sim/economy_sim.gd").new()
+		add_child(sim)
+		return
+
 	var backdrop := preload("res://scripts/TownBackdrop.gd").new()
 	add_child(backdrop)
 
