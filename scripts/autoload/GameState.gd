@@ -1,5 +1,5 @@
 ﻿extends Node
-## Payback Town â€” game state and save data.
+## Payback Town — game state and save data.
 ##
 ## M1 & M2 additions, applied from research in D:\game-dev\mobile\research\
 ## and pattern PAT-010 (Bounded Catch-Up for dynamic rival competition):
@@ -10,7 +10,7 @@
 ## - Rich Discoveries with Zeigarnik Effect: item icons, descriptions, sell values, and hints.
 ## - Streak forgiveness (1-day freeze earned every 7 days) to avoid punitive resets.
 ## - Real-time combo chain tracking and board tension alerts.
-## - Seasonal Events (Temporada RelÃ¡mpago): weekly themed events with limited-time content.
+## - Seasonal Events (Flash Season): weekly themed events with limited-time content.
 ## - Prestige System: meaningful reset with permanent multipliers for long-term progression.
 ## - Offline Progression: generous return rewards based on time away.
 ## - Achievements: structured collection goals with cosmetic rewards.
@@ -134,11 +134,11 @@ const LOCAL_RIVAL_DEFS := [
 ## Pet companions for the hollow — each owned pet stacks its passive bonus.
 ## Unlocked by spending acorns; the active pet shows in the village preview.
 const PET_DEFS := [
-	{"id": "raccoon", "name": "Raccoon", "icon": "🦝", "description": "+10 % acorns from merges", "cost": 0, "bonus_type": "merge_income", "bonus_value": 0.10},
-	{"id": "fox", "name": "Fox", "icon": "🦊", "description": "+1 merge energy capacity", "cost": 200, "bonus_type": "energy_cap", "bonus_value": 1.0},
-	{"id": "hedgehog", "name": "Hedgehog", "icon": "🦔", "description": "+5 % village rating from decorations", "cost": 500, "bonus_type": "rating_bonus", "bonus_value": 0.05},
-	{"id": "owl", "name": "Owl", "icon": "🦉", "description": "+20 % offline income", "cost": 1000, "bonus_type": "offline_income", "bonus_value": 0.20},
-	{"id": "squirrel", "name": "Squirrel", "icon": "🐿️", "description": "+1 acorn on daily payback", "cost": 2000, "bonus_type": "payback_bonus", "bonus_value": 1.0},
+	{"id": "raccoon", "name": "pet.raccoon", "icon": "🦝", "description": "+10 % acorns from merges", "cost": 0, "bonus_type": "merge_income", "bonus_value": 0.10},
+	{"id": "fox", "name": "pet.fox", "icon": "🦊", "description": "+1 merge energy capacity", "cost": 200, "bonus_type": "energy_cap", "bonus_value": 1.0},
+	{"id": "hedgehog", "name": "pet.hedgehog", "icon": "🦔", "description": "+5 % village rating from decorations", "cost": 500, "bonus_type": "rating_bonus", "bonus_value": 0.05},
+	{"id": "owl", "name": "pet.owl", "icon": "🦉", "description": "+20 % offline income", "cost": 1000, "bonus_type": "offline_income", "bonus_value": 0.20},
+	{"id": "squirrel", "name": "pet.squirrel", "icon": "🐿️", "description": "+1 acorn on daily payback", "cost": 2000, "bonus_type": "payback_bonus", "bonus_value": 1.0},
 ]
 
 ## Seasonal Events (Temporada RelM-CM-!mpago) M-CM-97 weekly themed events with limited-time content
@@ -324,7 +324,7 @@ func season_rank_reward() -> int:
 
 
 func season_summary() -> String:
-	return "Season points: %d  â€¢  %d day(s) left  â€¢  Finish reward: +%d acorns" % [feud_score, season_days_remaining(), season_rank_reward()]
+	return "Season points: %d  •  %d day(s) left  •  Finish reward: +%d acorns" % [feud_score, season_days_remaining(), season_rank_reward()]
 
 
 func _init_default_rivals() -> void:
@@ -490,7 +490,7 @@ func try_merge(a: int, b: int) -> bool:
 	reward = int(float(reward) * (1.0 + get_pet_bonus("merge_income")))
 	coins += reward
 	merges_today += 1
-	last_action_message = "Merge complete: %s. +%d acorns%s." % [TIER_NAMES[new_tier], reward, " â€” COMBO x%d" % combo_count if combo_count > 1 else ""]
+	last_action_message = "Merge complete: %s. +%d acorns%s." % [TIER_NAMES[new_tier], reward, " — COMBO x%d" % combo_count if combo_count > 1 else ""]
 	_save_game()
 	sync_to_backend()
 	return true
@@ -543,7 +543,7 @@ func discoveries_list() -> Array:
 		out.append({
 			"tier": t,
 			"name": TIER_NAMES[t] if is_disc else "???",
-			"icon": TIER_ICONS[t] if is_disc else "â“",
+			"icon": TIER_ICONS[t] if is_disc else "❓",
 			"description": TIER_DESCRIPTIONS[t] if is_disc else ("Merge two Tier %d items to discover what comes next." % (t - 1 if t > 1 else 1)),
 			"sell_value": sell_value(t),
 			"discovered": is_disc,
@@ -587,7 +587,7 @@ func claim_welcome_gift_if_needed() -> Dictionary:
 
 
 ## The daily payback visit, with selectable rival target support.
-## Follows Idea 1 in D:\game-dev ("elegir a quiÃ©n visitar/vengarte").
+## Idea 1: selectable rival visit / get attacked.
 func try_daily_payback(target_rival_index: int = -1) -> Dictionary:
 	var today := today_string()
 	if last_payback_date == today:
@@ -1153,20 +1153,20 @@ func get_active_pet() -> Dictionary:
 
 func adopt_pet(pet_id: String) -> bool:
 	if pets_owned.has(pet_id):
-		last_action_message = "You already have %s!" % _get_pet_def(pet_id).get("name", pet_id)
+		last_action_message = "You already have %s!" % I18n.t(_get_pet_def(pet_id).get("name", pet_id))
 		return false
 	var def: Dictionary = _get_pet_def(pet_id)
 	if def.is_empty():
 		last_action_message = "That pet does not exist."
 		return false
 	if coins < int(def["cost"]):
-		last_action_message = "Not enough acorns to adopt %s." % def["name"]
+		last_action_message = "Not enough acorns to adopt %s." % I18n.t(def["name"])
 		return false
 	coins -= int(def["cost"])
 	pets_owned.append(pet_id)
 	if active_pet_id.is_empty():
 		active_pet_id = pet_id
-	last_action_message = "%s joined your hollow!" % def["name"]
+	last_action_message = "%s joined your hollow!" % I18n.t(def["name"])
 	_save_game()
 	sync_to_backend()
 	return true
@@ -1273,9 +1273,8 @@ func _update_achievement_progress(stat: String, value: int) -> void:
 				achievements_unlocked.append(def["id"])
 				_grant_achievement_reward(def)
 				last_action_message = "Achievement unlocked: %s!" % def["name"]
-				var sfx = Engine.get_singleton("SfxManager")
-				if sfx:
-					sfx.play_fanfare()
+				if SfxManager:
+					SfxManager.play_fanfare()
 				_save_game()
 
 func _grant_achievement_reward(def: Dictionary) -> void:

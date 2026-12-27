@@ -151,6 +151,7 @@ VERIFIED — Added `--run-unit-tests` branch to `scripts/Main.gd` (instantiates 
 - End-to-end test with 2 anonymous profiles: NOT VERIFIED — requires live Supabase access after migration is applied.
 
 ## Pending / next
-- Apply `supabase/migrations/002_secure_rls.sql` in Supabase SQL Editor (owner action)
-- Run end-to-end test with 2 anonymous profiles after migration
+- Apply `supabase/migrations/002_secure_rls.sql` in Supabase SQL Editor (owner action) — SupabaseClient remains WRITTEN-NOT-VERIFIED until migration is applied and end-to-end test runs
+- Run end-to-end test with 2 anonymous profiles after migration — NOT VERIFIED
 - Phase 3: Ethical monetization (M3) — AdMob rewarded behind AdsManager.gd
+- Task 0 cleanup: all 0.x items from the autonomous Round 3 plan must be completed before Phase 4 starts

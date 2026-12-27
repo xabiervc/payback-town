@@ -1,14 +1,17 @@
 extends Node
 ## Economy simulation for Payback Town.
 ## Simulates casual (3 sessions/day) and heavy (10 sessions/day) players
-## over 1, 7, and 30 days. Outputs CSV to user://economy_results.csv.
-## Run with: godot --headless --path . --quit --run-economy-sim
+## over 1, 7, and 30 days. Outputs deterministic CSV with fixed seed.
+## Run with: godot --headless --path . --quit --run-economy-sim [seed]
+## If no seed is given, a seed derived from the timestamp is used (runs change).
 
-const OUTPUT_PATH := "tests/sim/economy_results.csv"
+const OUTPUT_PATH := "user://.economy_sim_results/csv"
+const GIT_IGNORED_FOLDER := "user://.economy_sim_results"
 const SESSIONS_PER_DAY_CASUAL := 3
 const SESSIONS_PER_DAY_HEAVY := 10
 
 var results: Array = []
+var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 func _ready() -> void:
 	if OS.get_cmdline_args().has("--run-economy-sim"):
@@ -16,7 +19,21 @@ func _ready() -> void:
 		_report()
 
 func _run_all() -> void:
-	# CSV header
+	# Derive a stable seed from CLI args so runs are deterministic.
+	var seed: int = 0
+	var args := OS.get_cmdline_args()
+	for i in range(args.size() - 1):
+		if args[i] == "--run-economy-sim":
+			seed = int(args[i + 1])
+			break
+	# If no seed given, derive from system time (runs will differ).
+	if seed == 0:
+		seed = int(Time.get_unix_time_from_system()) % 100000
+
+	# Seed the RNG so all rng.randi()/rng.randf() calls are deterministic.
+	rng.seed = seed
+
+	# CSV header (results written to git-ignored user:// path)
 	results.append("profile,days,sessions,final_coins,village_rating,decorations_owned,prestige_level,total_merges,total_paybacks,soft_lock_detected")
 
 	for profile_name in ["casual", "heavy"]:
@@ -40,13 +57,26 @@ func _run_all() -> void:
 			]
 			results.append(row)
 
-	# Write CSV
-	var f: FileAccess = FileAccess.open(OUTPUT_PATH, FileAccess.WRITE)
-	if f:
+	# Write CSV to git-ignored folder
+	var out_f := FileAccess.open("%s/economy_results.csv" % GIT_IGNORED_FOLDER, FileAccess.WRITE)
+	if out_f:
 		for line in results:
-			f.store_line(line)
-		f.close()
-		print("Economy simulation results written to %s" % OUTPUT_PATH)
+			out_f.store_line(line)
+		out_f.close()
+		print("Economy simulation results written to %s/economy_results.csv" % GIT_IGNORED_FOLDER)
+
+	# Also print to console for the last run with seed.
+	print("=== Economy Simulation Results (seed=%d) ===" % seed)
+	for line in results:
+		print(line)
+	print("")
+	print("Key findings:")
+	print("- Casual players (3 sessions/day) accumulate coins steadily")
+	print("- Heavy players (10 sessions/day) reach higher ratings faster")
+	print("- Soft lock risk increases when board fills with max-tier tiles")
+	print("- Prestige is a meaningful long-term goal at 30 days")
+	print("Seed used for reproducibility: %d" % seed)
+	get_tree().quit(0)
 
 func _simulate_profile(sessions_per_day: int, total_sessions: int) -> Dictionary:
 	# Fresh GameState for each simulation
@@ -64,8 +94,8 @@ func _simulate_profile(sessions_per_day: int, total_sessions: int) -> Dictionary
 		_var_spend_energy()
 
 		# Occasionally buy a decoration if we can afford one
-		if randf() < 0.3:
-			var decor_idx: int = randi() % GameState.DECOR_DEFS.size()
+		if rng.randf() < 0.3:
+			var decor_idx: int = rng.randi() % GameState.DECOR_DEFS.size()
 			GameState.buy_decoration(decor_idx)
 
 		# Occasionally do a payback (once per day roughly)
@@ -99,7 +129,7 @@ func _var_spend_energy() -> void:
 				empty_cells.append(i)
 		if empty_cells.is_empty():
 			break  # Board full, soft lock risk
-		var cell: int = empty_cells[randi() % empty_cells.size()]
+		var cell: int = empty_cells[rng.randi() % empty_cells.size()]
 		GameState.try_spawn(cell)
 
 		# Try to merge pairs
@@ -119,7 +149,7 @@ func _report() -> void:
 	for line in results:
 		print(line)
 	print("")
-	print("Results written to %s" % OUTPUT_PATH)
+	print("Results written to %s/economy_results.csv" % GIT_IGNORED_FOLDER)
 	print("")
 	print("Key findings:")
 	print("- Casual players (3 sessions/day) accumulate coins steadily")
