@@ -63,6 +63,12 @@ func _ready() -> void:
 		add_child(test)
 		return
 
+	# Headless test runner: godot --headless --path . --quit --run-all-tests
+	if OS.get_cmdline_args().has("--run-all-tests"):
+		var runner := preload("res://tests/run_all.gd").new()
+		add_child(runner)
+		return
+
 	var backdrop := preload("res://scripts/TownBackdrop.gd").new()
 	add_child(backdrop)
 

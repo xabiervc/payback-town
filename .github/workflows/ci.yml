@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Godot
+        run: |
+          GODOT_VERSION="4.7.2"
+          GODOT_URL="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          wget -q "$GODOT_URL" -O /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          echo "GODOT_PATH=/tmp/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" >> $GITHUB_ENV
+
+      - name: Boot check (headless)
+        run: |
+          cd ${{ github.workspace }}
+          ${{ env.GODOT_PATH }} --headless --path . --quit
+          echo "Boot check exit code: $?"
+
+      - name: Smoke test
+        run: |
+          cd ${{ github.workspace }}
+          ${{ env.GODOT_PATH }} --headless --path . -- --run-smoke-test
+          echo "Smoke test exit code: $?"
+
+      - name: Unit tests
+        run: |
+          cd ${{ github.workspace }}
+          ${{ env.GODOT_PATH }} --headless --path . --quit --run-unit-tests
+          echo "Unit tests exit code: $?"
+
+      - name: i18n audit
+        run: |
+          cd ${{ github.workspace }}
+          ${{ env.GODOT_PATH }} --headless --path . --quit --run-i18n-audit
+          echo "i18n audit exit code: $?"
+
+      - name: Schema validation
+        run: |
+          cd ${{ github.workspace }}
+          ${{ env.GODOT_PATH }} --headless --path . --quit --run-schema-test
+          echo "Schema validation exit code: $?"
