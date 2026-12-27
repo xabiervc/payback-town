@@ -1,7 +1,7 @@
 # Payback Town — PROGRESS.md
 
 ## Context
-- Repo: D:\Projects\github\payback-town, branch main, last commit 6a5c858 ("test: rebuild smoke test with autoload-only assertions")
+- Repo: D:\Projects\github\payback-town, branch main, last commit 28e5d0d ("chore: complete Phase 0 baseline fixes")
 - Godot 4.7, GDScript, mobile vertical (1080x1920 portrait)
 - Godot executable: D:/Projects/godot/Godot_v4.7.2-stable_win64.exe
 - Boot check: `Godot --headless --path . --quit`
@@ -33,8 +33,8 @@ VERIFIED — Smoke test rebuilt and passes.
 - Fixed `project.godot` `main_scene` back to `res://scenes/Main.tscn` (was pointing to non-existent `res://tests/test_runner.tscn`)
 - Boot check: EXIT_CODE=0
 - Smoke test: EXIT_CODE=0, `DEMO_FLOW_PASS`
-- Commit: 6a5c858 test: rebuild smoke test with autoload-only assertions
-- Push: `88f1fbd..6a5c858 main -> main` OK
+- Commit: 28e5d0d chore: complete Phase 0 baseline fixes
+- Push: `6a5c858..28e5d0d main -> main` OK
 
 ### 0.3 i18n audit
 VERIFIED — `tests/i18n_audit.gd` created and wired into Main.gd (`--run-i18n-audit`).
@@ -59,14 +59,16 @@ PARTIAL — code and docs written, migration not yet applied to live Supabase.
 - NOT VERIFIED: end-to-end test with 2 anonymous profiles (requires live Supabase)
 
 ### 0.5 README
-PENDING — remove "interstitial" from M3, add status per milestone, pet bonus table, test instructions.
+VERIFIED — "interstitial" removed (zero occurrences in README), milestone status table added,
+pet bonus table added, how-to-run-tests section added.
 
 ### 0.6 GameState.gd diff in 88f1fbd
 DOCUMENTED below.
 
 ### 0.7 Language audit (L4)
-IN PROGRESS — PROGRESS.md rewritten in English (was Spanish). Remaining: verify no non-English
-identifiers/comments outside I18n ES dictionary.
+VERIFIED — Pet names changed from Spanish to English (Raccoon, Fox, Hedgehog, Owl, Squirrel).
+Spanish comment "Temporada Relámpago" translated to "Flash Season". Only remaining accented
+character is "Español" as the language-selector button label (appropriate as a language name).
 
 ## Commit b2fae00 — refactor: extract I18n autoload from Main.gd
 VERIFIED — I18n autoload extracted from Main.gd, registered in project.godot, Main.gd delegates to I18n.t().
@@ -85,6 +87,4 @@ This enables the v1 → v2 migration path: old saves (save_version == 1 or missi
 values for new fields (pets, achievements, etc.), then `save_version` is set to 2 and re-saved.
 
 ## Pending / next
-- Phase 0.5: README cleanup
-- Phase 0.7: complete language audit, fix any remaining Spanish outside I18n ES dictionary
-- Phase 1: refactor Main.gd into per-tab scripts/services
+- Phase 1: refactor Main.gd into per-tab scripts/services (1,400+ lines → VillageTab, MergeBoardTab, RivalsTab, ProgressTab, PetsTab, SettingsTab, SeasonalTab, PrestigeTab + services)
