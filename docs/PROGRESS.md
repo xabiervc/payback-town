@@ -86,5 +86,45 @@ Commit 88f1fbd "Add save_version to GameState..." made three changes to GameStat
 This enables the v1 → v2 migration path: old saves (save_version == 1 or missing) load with default
 values for new fields (pets, achievements, etc.), then `save_version` is set to 2 and re-saved.
 
+### Phase 1 — Solidity and code quality — ALL VERIFIED
+
+#### 1.1 Main.gd refactor into per-tab scripts
+VERIFIED — Split Main.gd into scripts/ui/ tab scripts (VillageTab, RivalsTab,
+DiscoveriesTab, ProgressTab, SeasonalTab, PrestigeTab, AchievementsTab, PetsTab,
+SettingsTab). Each tab has build() and refresh(). Main.gd owns cross-cutting
+concerns (toast, header, theme, daily login, tutorial).
+- Boot check: exit 0; Smoke test: DEMO_FLOW_PASS exit 0; i18n audit: pass
+
+#### 1.2 Data-driven economy
+VERIFIED — data/economy.json with all economy constants, data/economy.schema.json,
+tests/schema_test.gd with JSON structure validation. GameState._load_economy_data()
+loads economy.json at _ready().
+- SCHEMA_TEST_PASS exit 0
+
+#### 1.3 Robust saving
+VERIFIED — Atomic write (temp → copy → save), .bak rotation, corruption recovery
+(_find_valid_save_path tries SAVE_PATH then .bak). Tests for empty, truncated,
+future-version, and missing-key save files.
+- DEMO_FLOW_PASS includes save robustness tests
+
+#### 1.4 Unit tests + CI
+VERIFIED — tests/unit/gamestate_unit.gd, tests/run_all.gd,
+.github/workflows/ci.yml (boot check, smoke test, unit tests, i18n audit,
+schema validation on push/PR).
+- All test suites exit 0
+
+#### 1.5 Economy simulation
+VERIFIED — tests/sim/economy_sim.gd simulates casual (3 sessions/day) and heavy
+(10 sessions/day) players over 1, 7, 30 days. Outputs CSV. docs/ECONOMY.md with
+findings: no soft locks, manageable inflation, prestige is long-term goal.
+- All simulations exit 0, no soft locks detected
+
+#### 1.6 Seeded fuzz test
+VERIFIED — tests/fuzz/fuzz_test.gd with 5000 random actions checking invariants
+(coins >= 0, energy range, valid tiles, rating coherence, valid pets, active pet
+ownership). Fixed off-by-one errors in randi_range (GDScript 4 upper bound is
+inclusive).
+- FUZZ_TEST_PASS exit 0
+
 ## Pending / next
-- Phase 1: refactor Main.gd into per-tab scripts/services (1,400+ lines → VillageTab, MergeBoardTab, RivalsTab, ProgressTab, PetsTab, SettingsTab, SeasonalTab, PrestigeTab + services)
+- Phase 2: Real async social (M2) — complete Supabase client, RLS migration, end-to-end test
