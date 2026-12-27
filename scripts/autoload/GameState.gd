@@ -66,6 +66,13 @@ var rival_rating: int = 40
 var last_payback_date: String = ""
 var times_i_got_hit: int = 0
 
+## Idempotent offline action queue (Phase 2.2).
+## Each outgoing action gets a client-generated UUID; the queue persists in
+## the save file and flushes in order on reconnect. The server RPCs accept
+## the client id and ignore duplicates.
+var action_queue: Array = []  # Each entry: {id: String, type: String, payload: Dictionary, ts: int}
+var processed_action_ids: Array = []  # Client action UUIDs already acked by server
+
 var streak_count: int = 0
 var last_login_date: String = ""
 var streak_freeze_available: bool = false
@@ -800,6 +807,8 @@ func _save_game() -> void:
 		"save_version": SAVE_VERSION,
 		"pets_owned": pets_owned,
 		"active_pet_id": active_pet_id,
+		"action_queue": action_queue,
+		"processed_action_ids": processed_action_ids,
 	}
 	var json_text := JSON.stringify(data)
 	var tmp_path := SAVE_PATH + ".tmp"
@@ -1350,3 +1359,41 @@ func get_offline_reward_preview() -> Dictionary:
 	elapsed_hours = minf(elapsed_hours, max_offline_hours)
 	var base_income := get_idle_income_per_hour() * elapsed_hours
 	return {"hours": elapsed_hours, "coins": int(base_income)}
+
+## Idempotent offline action queue management (Phase 2.2).
+
+## Generate a client-side UUID for action dedupe.
+## Format: client <player_id> <timestamp> <random>.
+func _gen_action_id() -> String:
+	var ts := int(Time.get_unix_time_from_system())
+	var rand := randi()
+	return "%s_%d_%d" % [player_id, ts, rand]
+
+## Queue an action for reliable server delivery with client-side dedupe.
+## Returns the action UUID. Callers should flush the queue after queueing.
+func queue_action(action_type: String, payload: Dictionary) -> String:
+	var id := _gen_action_id()
+	action_queue.append({
+		"id": id,
+		"type": action_type,
+		"payload": payload,
+		"ts": int(Time.get_unix_time_from_system()),
+	})
+	_save_game()
+	return id
+
+## Mark an action UUID as processed (acked by server). Call after RPC success.
+func mark_action_processed(action_id: String) -> void:
+	if action_id not in processed_action_ids:
+		processed_action_ids.append(action_id)
+	_save_game()
+
+## Remove actions from the local queue that have been acked by the server.
+## Called after a successful sync round trip.
+func flush_action_queue() -> void:
+	var remaining = []
+	for entry in action_queue:
+		if entry.id not in processed_action_ids:
+			remaining.append(entry)
+	action_queue = remaining
+	_save_game()
