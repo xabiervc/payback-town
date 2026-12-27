@@ -132,11 +132,11 @@ const LOCAL_RIVAL_DEFS := [
 ## Pet companions for the hollow — each owned pet stacks its passive bonus.
 ## Unlocked by spending acorns; the active pet shows in the village preview.
 const PET_DEFS := [
-	{"id": "raccoon", "name": "Mapache", "icon": "🦝", "description": "+10 % acorns from merges", "cost": 0, "bonus_type": "merge_income", "bonus_value": 0.10},
-	{"id": "fox", "name": "Zorro", "icon": "🦊", "description": "+1 merge energy capacity", "cost": 200, "bonus_type": "energy_cap", "bonus_value": 1.0},
-	{"id": "hedgehog", "name": "Erizo", "icon": "🦔", "description": "+5 % village rating from decorations", "cost": 500, "bonus_type": "rating_bonus", "bonus_value": 0.05},
-	{"id": "owl", "name": "Búho", "icon": "🦉", "description": "+20 % offline income", "cost": 1000, "bonus_type": "offline_income", "bonus_value": 0.20},
-	{"id": "squirrel", "name": "Ardilla", "icon": "🐿️", "description": "+1 acorn on daily payback", "cost": 2000, "bonus_type": "payback_bonus", "bonus_value": 1.0},
+	{"id": "raccoon", "name": "Raccoon", "icon": "🦝", "description": "+10 % acorns from merges", "cost": 0, "bonus_type": "merge_income", "bonus_value": 0.10},
+	{"id": "fox", "name": "Fox", "icon": "🦊", "description": "+1 merge energy capacity", "cost": 200, "bonus_type": "energy_cap", "bonus_value": 1.0},
+	{"id": "hedgehog", "name": "Hedgehog", "icon": "🦔", "description": "+5 % village rating from decorations", "cost": 500, "bonus_type": "rating_bonus", "bonus_value": 0.05},
+	{"id": "owl", "name": "Owl", "icon": "🦉", "description": "+20 % offline income", "cost": 1000, "bonus_type": "offline_income", "bonus_value": 0.20},
+	{"id": "squirrel", "name": "Squirrel", "icon": "🐿️", "description": "+1 acorn on daily payback", "cost": 2000, "bonus_type": "payback_bonus", "bonus_value": 1.0},
 ]
 
 ## Seasonal Events (Temporada RelM-CM-!mpago) M-CM-97 weekly themed events with limited-time content
@@ -230,6 +230,7 @@ func _sync_profile() -> void:
 	if backend == null or not backend.is_available():
 		return
 	backend_status = "Connected"
+	backend.sign_in_anonymously()
 	backend.upsert_profile({
 		"id": player_id,
 		"village_name": player_village_name,
@@ -617,7 +618,7 @@ func try_daily_payback(target_rival_index: int = -1) -> Dictionary:
 	_save_game()
 	var backend = _backend_client()
 	if backend != null and backend.is_available() and not rival_id.is_empty():
-		backend.create_payback(player_id, rival_id, stolen)
+		backend.perform_payback(rival_id, stolen)
 	sync_to_backend()
 
 	var msg := "You swiped %d acorns from %s!" % [stolen, rival_name]
@@ -941,7 +942,7 @@ func complete_tutorial() -> void:
 
 
 
-## Seasonal Events (Temporada Relámpago)
+## Seasonal Events (Flash Season)
 func _check_seasonal_event() -> void:
 	var now := int(Time.get_unix_time_from_system())
 	if current_seasonal_event.is_empty():

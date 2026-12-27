@@ -300,6 +300,12 @@ func _ready() -> void:
 		add_child(test)
 		return
 
+	# Headless i18n audit mode: godot --headless --path . --quit --run-i18n-audit
+	if OS.get_cmdline_args().has("--run-i18n-audit"):
+		var audit := preload("res://tests/i18n_audit.gd").new()
+		add_child(audit)
+		return
+
 	var backdrop := preload("res://scripts/TownBackdrop.gd").new()
 	add_child(backdrop)
 	var root_vbox := VBoxContainer.new()

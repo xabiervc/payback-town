@@ -32,23 +32,53 @@ Combines two separately-proven retention hooks: merge-2 + decoration (Merge Mans
 - Engine: Godot 4.7 (already set up on this machine, used for other projects — keeps tooling consistent).
 - Client language: GDScript.
 - Backend for async social (villages + daily steal action): lightweight REST (Supabase free tier is the default pick — Postgres + REST, callable from Godot via HTTPRequest, no need for a custom server).
-- Monetization: Google AdMob, rewarded video only (see "Monetization rule" below — no interstitials anywhere). No real-money wagering anywhere in this design.
+- Monetization: Google AdMob, rewarded video only (see "Monetization rule" below — no interruptive ads anywhere). No real-money wagering anywhere in this design.
 
 ## Build plan / estimate
-| Milestone | Scope | Estimate |
-|---|---|---|
-| M0 — Paper prototype | Grid + merge logic + fake second village (no backend, no art) | 3-5 days |
-| M1 — Village & economy | Plots, decoration placement, currency, unlock tree, basic placeholder art | 3-5 days |
-| M2 — Async social | Supabase backend, village save/load, daily steal action, simple matchmaking by level | 4-6 days |
-| M3 — Monetization | AdMob rewarded + interstitial integration, tuned placement | 2-3 days |
-| M4 — Polish | Real art pass, SFX/music, onboarding/tutorial, save system hardening | 1-2 weeks (biggest variable cost) |
-| M5 — Store prep | Icons, screenshots, privacy policy, age rating, Android closed-testing period, iOS review | 2-3 weeks (mostly waiting, not building — see store timelines already discussed) |
+| Milestone | Scope | Estimate | Status |
+|---|---|---|---|
+| M0 — Paper prototype | Grid + merge logic + fake second village (no backend, no art) | 3-5 days | Done |
+| M1 — Village & economy | Plots, decoration placement, currency, unlock tree, basic placeholder art | 3-5 days | Done |
+| M2 — Async social | Supabase backend, village save/load, daily steal action, simple matchmaking by level | 4-6 days | In progress (schema + client written, migration pending) |
+| M3 — Monetization | AdMob rewarded video only (no interruptive ads), tuned placement | 2-3 days | Not started |
+| M4 — Polish | Real art pass, SFX/music, onboarding/tutorial, save system hardening | 1-2 weeks (biggest variable cost) | Not started |
+| M5 — Store prep | Icons, screenshots, privacy policy, age rating, Android closed-testing period, iOS review | 2-3 weeks (mostly waiting, not building — see store timelines already discussed) | Not started |
 
 **Total active build time (M0-M4):** ~4-6 weeks for a small team (or one person doing both code and art); M5 runs partly in parallel once M2/M3 are done.
 **Fastest way to validate the concept:** M0 alone, in under a week, before committing to backend or art.
 
 ## Monetization rule (enforced in code, not just design)
-`scripts/autoload/AdsManager.gd` only exposes rewarded video, always player-initiated by tapping a button, with a minimum gap between shows. There is no interstitial anywhere in the project — nothing interrupts play automatically. When AdMob is wired in at M3, it slots into this same interface, so this rule survives the swap instead of being re-decided later.
+`scripts/autoload/AdsManager.gd` only exposes rewarded video, always player-initiated by tapping a button, with a minimum gap between shows. There is no interruptive ad anywhere in the project — nothing interrupts play automatically. When AdMob is wired in at M3, it slots into this same interface, so this rule survives the swap instead of being re-decided later.
+
+## Pet bonus table
+
+| Pet | Cost | Bonus | Stacks |
+|-----|------|-------|--------|
+| Raccoon (Mapache) | 0 | +10 % acorns from merges | Yes |
+| Fox (Zorro) | 200 | +1 merge energy capacity | Yes |
+| Hedgehog (Erizo) | 500 | +5 % village rating from decorations | Yes |
+| Owl (Búho) | 1000 | +20 % offline income | Yes |
+| Squirrel (Ardilla) | 2000 | +1 acorn on daily payback | Yes |
+
+No pet can push the daily steal amount above the 20-acorn cap (R12).
+
+## How to run tests
+
+**Boot check** (verifies the project loads without script errors):
+```
+D:/Projects/godot/Godot_v4.7.2-stable_win64.exe --headless --path . --quit
+```
+
+**Smoke test** (runs the full first-session demo flow: spawn → merge → reward → decoration → rivals → discoveries → sync, language switch, save migration, pets, offline rewards, steal cap, achievements):
+```
+D:/Projects/godot/Godot_v4.7.2-stable_win64.exe --headless --path . -- --run-smoke-test
+```
+Exits with code 0 on success, 1 on failure. The test ends with `get_tree().quit(0 or 1)`.
+
+**i18n audit** (verifies EN/ES dictionary consistency, placeholders, key coverage):
+```
+D:/Projects/godot/Godot_v4.7.2-stable_win64.exe --headless --path . --quit --run-i18n-audit
+```
 
 ## Status
 **M0 + M1 done (2026-11-03).** Playable prototype in Godot, now themed as woodland critters, applying hooks from `../../game-dev/mobile/research/mechanics/` (principios-psicologicos.md, puzzle-fisico-merge.md):
@@ -57,7 +87,7 @@ Combines two separately-proven retention hooks: merge-2 + decoration (Merge Mans
 - A genuine one-time **welcome gift** (+50 acorns), no purchase or condition attached.
 - Login **streak with a once-per-7-days forgiveness freeze**: missing a single day no longer resets the streak to 1 — an explicit "ethical" version of the streak hook (forgiveness instead of punishment).
 - Village decorations now form a visible **unlock tree**: each of the 6 decorations requires a minimum Village Rating before it can even be bought, not just enough coins.
-- One daily payback against a local fake rival (persisted with a date-stamped cooldown so it can't be repeated same-day), and the rewarded-only ad hook (no interstitials anywhere in the project).
+- One daily payback against a local fake rival (persisted with a date-stamped cooldown so it can't be repeated same-day), and the rewarded-only ad hook (no interruptive ads anywhere in the project).
 
 No real backend yet (rival is still local data) and no real art (text-labelled buttons) — that's M2/M4. Verified it boots cleanly with `Godot --headless --path . --quit`; gameplay feel, art, and networking are not tested by that check.
 

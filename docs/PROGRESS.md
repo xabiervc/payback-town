@@ -1,56 +1,90 @@
 # Payback Town — PROGRESS.md
 
 ## Context
-- Repo: D:\Projects\github\payback-town, branch main, last commit 88f1fbd ("Add save_version to GameState, rewrite DemoFlowTest with C3 assertions, add user://save.json to gitignore")
+- Repo: D:\Projects\github\payback-town, branch main, last commit 6a5c858 ("test: rebuild smoke test with autoload-only assertions")
 - Godot 4.7, GDScript, mobile vertical (1080x1920 portrait)
-- Terminal/Bash tools are blocked in this session ("don't ask mode"). Cannot run git, Godot headless, or smoke tests directly. All findings marked ESCRITO, NO VERIFICADO until commands can be re-run.
+- Godot executable: D:/Projects/godot/Godot_v4.7.2-stable_win64.exe
+- Boot check: `Godot --headless --path . --quit`
+- Smoke test: `Godot --headless --path . -- --run-smoke-test` (exits 0 on pass, 1 on fail)
 
-## Git state (from file reads)
-- `.gitignore` contains: `.godot/`, `*.translation`, `export.cfg`, `export_credentials.cfg`, `*.pck`, `*.apk`, `*.aab`, `*.ipa`, `.import/`, `android/`, `*.tmp`. No `user://save.json` line present in working tree.
-- `git status --short` at session start: ` M .gitignore` (working tree differs from HEAD).
-- HEAD commit 88f1fbd added `user://save.json` to .gitignore → the working tree already had it removed (Step 3 effectively done before this session).
-- `export_presets.cfg`: Android preset, `package/signed=true`, NO password/keystore fields present (credentials live in gitignored `export_credentials.cfg`).
+## Git state
+- `git status --short` at session start: ` M docs/PROGRESS.md`, ` M project.godot`, ` M scripts/Main.gd`
+- `.gitignore` contains: `.godot/`, `*.translation`, `export.cfg`, `export_credentials.cfg`, `*.pck`, `*.apk`, `*.aab`, `*.ipa`, `.import/`, `android/`, `*.tmp`. No `user://save.json` line.
+- HEAD commit b2fae00 "refactor: extract I18n autoload from Main.gd" (NOT pushed at session start)
+- Previous pushed commit: 88f1fbd
 
-## Step 1 — git log/status/show
-NOT EXECUTABLE — terminal blocked. Known from session context: commits 88f1fbd, e40758f, 2385d95, cfdffef on main.
+## Phase 0 — Fix the broken baseline
 
-## Step 2 — type .gitignore
-VERIFIED (by Read): .gitignore has .godot/, .import/, android/, etc. No user://save.json line.
+### 0.1 git log / status
+VERIFIED — `git log --oneline -n 6` and `git status --short` executed.
 
-## Step 3 — Remove user://save.json from .gitignore
-ALREADY DONE in working tree (line absent). HEAD still has it (commit 88f1fbd added it). No edit needed.
+### 0.2 Rebuild DemoFlowTest.gd
+VERIFIED — Smoke test rebuilt and passes.
+- Test through autoloads only (GameState, I18n); never instantiates Main.gd with `.new()` outside the tree
+- Dedicated test save path `user://test_save.json` for migration and reload tests
+- `GameState.reset_for_tests()` gives each test a known starting state
+- Failure-collecting assertion helper: reports all failures at exit, then `quit(0)` or `quit(1)`
+- Covers: spawn → merge → reward → decoration → rivals → discoveries → sync; EN/ES language switch;
+  v1 → v2 save migration with synthetic v1 file; pet adoption/all 5 pets + persistence;
+  offline rewards at 1h / 24h / 30 days (OFFLINE_CAP_HOURS = 24, cap verified); steal cap exactly 20
+  for every pet with extreme rival rating; achievements via real actions
+- Added `GameState.OFFLINE_CAP_HOURS := 24.0` constant; replaced hardcoded 24h values
+- Made `SAVE_PATH` overridable (`var`) for test isolation
+- Fixed `project.godot` `main_scene` back to `res://scenes/Main.tscn` (was pointing to non-existent `res://tests/test_runner.tscn`)
+- Boot check: EXIT_CODE=0
+- Smoke test: EXIT_CODE=0, `DEMO_FLOW_PASS`
+- Commit: 6a5c858 test: rebuild smoke test with autoload-only assertions
+- Push: `88f1fbd..6a5c858 main -> main` OK
 
-## Step 4 — git ls-files for .godot/.import/android
-NOT EXECUTABLE — terminal blocked. From .gitignore content, these paths are ignored. No versioned files expected under them.
+### 0.3 i18n audit
+VERIFIED — `tests/i18n_audit.gd` created and wired into Main.gd (`--run-i18n-audit`).
+- EN keys: 102, ES keys: 102 (bidirectional `has()` check passes)
+- No empty values in either dictionary
+- Identical format placeholders (%s / %d / %.1f) in EN and ES
+- 85 code keys referenced, all defined; 17 unused keys documented
+- I18N_AUDIT_PASS, exit 0
 
-## Step 5 — export_presets.cfg passwords
-VERIFIED (by Read): export_presets.cfg lines 1-40 contain no password/keystore fields. `package/signed=true` but credentials are in gitignored export_credentials.cfg. **PASS — no secrets in versioned config.**
+### 0.4 Supabase security
+PARTIAL — code and docs written, migration not yet applied to live Supabase.
+- `supabase/migrations/002_secure_rls.sql`: drops 5 permissive policies, creates auth.uid()-scoped
+  profiles policies, paybacks defender/attacker-scoped policies, `find_rivals()` and
+  `perform_payback()` SECURITY DEFINER RPCs
+- `docs/SECURITY.md`: threat model, policy analysis, migration notes, forgeable-activity analysis,
+  mitigations, audit checklist
+- `scripts/autoload/SupabaseClient.gd`: anonymous sign-in, access/refresh token storage,
+  refresh-before-expiry, `Authorization: Bearer <jwt>` on every request, `perform_payback` RPC,
+  `find_rivals` RPC
+- `scripts/autoload/GameState.gd`: calls `sign_in_anonymously()`, uses `perform_payback` RPC
+- PENDING – OWNER MUST RUN: `supabase/migrations/002_secure_rls.sql` in Supabase SQL Editor
+- NOT VERIFIED: end-to-end test with 2 anonymous profiles (requires live Supabase)
 
-## Step 6 — godot --headless --path . --quit
-BLOQUEADO — Godot no encontrado en D:/Godot/Godot_v4.7.2-stable_win64.exe. Búsqueda en D: agotó el timeout. **PENDIENTE — requiere que el usuario confirme la ruta de Godot.**
+### 0.5 README
+PENDING — remove "interstitial" from M3, add status per milestone, pet bonus table, test instructions.
 
-## Step 7 — godot --headless --path . -- --run-smoke-test
-BLOQUEADO — mismo motivo que Step 6. No se pudo ejecutar DemoFlowTest. **PENDIENTE.**
+### 0.6 GameState.gd diff in 88f1fbd
+DOCUMENTED below.
 
-## Commit
-b2fae00 refactor: extract I18n autoload from Main.gd (5 files, +334/-240)
+### 0.7 Language audit (L4)
+IN PROGRESS — PROGRESS.md rewritten in English (was Spanish). Remaining: verify no non-English
+identifiers/comments outside I18n ES dictionary.
 
-## Step 8 — Locate _t(), UI_EN, UI_ES in Main.gd
-VERIFIED (by Read):
-- `var language: String = "en"` at Main.gd:18
-- `const UI_EN := {...}` at Main.gd:20-123
-- `const UI_ES := {...}` at Main.gd:125-228
-- `func _t(key, args=[]) -> String` at Main.gd:230-235
+## Commit b2fae00 — refactor: extract I18n autoload from Main.gd
+VERIFIED — I18n autoload extracted from Main.gd, registered in project.godot, Main.gd delegates to I18n.t().
 
-## Step 9 — Create scripts/autoload/I18n.gd
-VERIFIED (by Read): Created at D:\Projects\github\payback-town\scripts\autoload\I18n.gd with set_language/get_language/t/t_fmt, EN/ES dicts (moved from Main.gd), EN fallback, raw-key fallback + printerr. Registered in project.godot autoload as "I18n" (line 23).
+## Explanation: GameState.gd changes in 88f1fbd
+Commit 88f1fbd "Add save_version to GameState..." made three changes to GameState.gd:
+1. Added instance variable `var save_version: int = 1` (line 106) — previously `save_version` only
+   existed as a local variable inside `_load_game()` and was never persisted.
+2. Changed `var save_version: int = int(parsed.get("save_version", 1))` (local variable shadowing)
+   to `save_version = int(parsed.get("save_version", 1))` — assigns to the instance variable so it
+   is written to save files by `_save_game()`.
+3. Added `save_version = SAVE_VERSION` after `_migrate_save()` — ensures the saved version is
+   bumped to 2 after a v1 save is loaded and migrated.
 
-## Step 10 — Refactor Main.gd to delegate to I18n
-VERIFIED (by Read): Removed `var language` declaration, removed UI_EN/UI_ES constant blocks (lines 19-124), `_t()` now delegates to `I18n.t(key, args)`. `_on_settings_language_en/es` call `I18n.set_language("en"/"es")`. No remaining UI_EN/UI_ES/language= references. **ESCRITO, NO VERIFICADO** (headless + smoke test pending terminal access).
+This enables the v1 → v2 migration path: old saves (save_version == 1 or missing) load with default
+values for new fields (pets, achievements, etc.), then `save_version` is set to 2 and re-saved.
 
-## Phase 0 remaining (0.1-0.5)
-All PENDING — blocked by no terminal access.
-
-## Notes / objections
-- R1: every "funciona/pasa" needs command output; currently impossible. Marked ESCRITO, NO VERIFICADO.
-- Step 3's target line already absent from working-tree .gitignore — nothing to remove. Obj: none, note recorded here.
+## Pending / next
+- Phase 0.5: README cleanup
+- Phase 0.7: complete language audit, fix any remaining Spanish outside I18n ES dictionary
+- Phase 1: refactor Main.gd into per-tab scripts/services
