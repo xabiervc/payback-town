@@ -107,8 +107,6 @@ func _run_all() -> void:
 	GameState.reset_for_tests()
 	GameState.coins = 10000
 	_assert(GameState.adopt_pet("owl"), "unit: adopt owl")
-	_assert(GameState.adopt_pet("owl"), "unit: adopting same pet again fails (returns false)")
-	# Actually adopt_pet returns false if already owned, so this should be:
 	_assert(not GameState.adopt_pet("owl"), "unit: re-adopting same pet fails")
 	var bonus1 := GameState.get_pet_bonus("offline_income")
 	_assert(bonus1 == 0.2, "unit: owl offline bonus is 0.2, got %f" % bonus1)
@@ -125,9 +123,10 @@ func _run_all() -> void:
 	# Test: can_prestige checks rating and level
 	GameState.reset_for_tests()
 	_assert(not GameState.can_prestige(), "unit: can't prestige at level 0 with low rating")
-	# Need rating >= 1000 for level 1 prestige
+	# Need rating >= 1000 for level 1 prestige. Each Acorn Pile (dec 0) adds rating 4,
+	# so 250 of them reaches exactly 1000.
 	GameState.coins = 100000
-	for i in range(20):  # Buy many decorations to raise rating
+	for i in range(250):  # Buy many decorations to raise rating
 		GameState.buy_decoration(0)
 	_assert(GameState.village_rating() >= GameState.get_prestige_cost(), "unit: rating meets prestige cost")
 	_assert(GameState.can_prestige(), "unit: can prestige when rating meets cost")

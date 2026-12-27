@@ -51,6 +51,12 @@ func _ready() -> void:
 		add_child(test)
 		return
 
+	# Headless unit tests: godot --headless --path . --quit --run-unit-tests
+	if OS.get_cmdline_args().has("--run-unit-tests"):
+		var unit_test := preload("res://tests/unit/gamestate_unit.gd").new()
+		add_child(unit_test)
+		return
+
 	# Headless i18n audit mode: godot --headless --path . --quit --run-i18n-audit
 	if OS.get_cmdline_args().has("--run-i18n-audit"):
 		var audit := preload("res://tests/i18n_audit.gd").new()

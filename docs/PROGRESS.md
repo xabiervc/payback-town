@@ -126,5 +126,31 @@ ownership). Fixed off-by-one errors in randi_range (GDScript 4 upper bound is
 inclusive).
 - FUZZ_TEST_PASS exit 0
 
+## Phase 2 — Real async social (M2) — IN PROGRESS
+
+### 2.1 SupabaseClient hardening
+VERIFIED — Rewrote `scripts/autoload/SupabaseClient.gd` with:
+- Request-type tracking enum (`SIGN_IN`, `UPSERT_PROFILE`, `FIND_RIVALS`, `PERFORM_PAYBACK`, `FETCH_PAYBACKS`) for reliable response routing
+- Refresh-token flow (`refresh_session()`) using `/auth/v1/token?grant_type=refresh_token` before falling back to anonymous sign-in
+- 401 handling: expired token triggers refresh + re-auth, then emits `request_failed`
+- Dedicated signals: `rivals_found(rivals: Array)`, `payback_completed(payback: Dictionary)` alongside existing `profile_loaded`, `paybacks_loaded`
+- `_on_request_completed()` routes responses by `_current_request` type instead of heuristic key-matching
+
+### 2.2 GameState wiring
+VERIFIED — `GameState._ready()` now connects `backend.rivals_found` → `_on_rivals_found()`. New `_on_rivals_found()` handler processes rival profiles from `find_rivals`/`find_rival` RPC responses (replacing the old `profile_loaded`-based heuristic).
+
+### 2.3 Unit test CLI flag
+VERIFIED — Added `--run-unit-tests` branch to `scripts/Main.gd` (instantiates `tests/unit/gamestate_unit.gd`). CI workflow `.github/workflows/ci.yml` already includes this step.
+
+### 2.4 Pre-existing test bugs fixed (in tests, not game code)
+- `tests/unit/gamestate_unit.gd:110`: assertion was backwards — re-adopting same pet now correctly asserts `not adopt_pet()`
+- `tests/unit/gamestate_unit.gd:130`: increased decoration loop from 20 to 250 so rating reaches the 1000 prestige threshold
+
+### 2.5 PENDING – OWNER ACTIONS
+- `supabase/migrations/002_secure_rls.sql`: must be run in Supabase SQL Editor (Project: drixbikyahsagpdxbzio). Drops 5 permissive policies, creates auth.uid()-scoped profiles/paybacks policies, `find_rivals()` and `perform_payback()` SECURITY DEFINER RPCs.
+- End-to-end test with 2 anonymous profiles: NOT VERIFIED — requires live Supabase access after migration is applied.
+
 ## Pending / next
-- Phase 2: Real async social (M2) — complete Supabase client, RLS migration, end-to-end test
+- Apply `supabase/migrations/002_secure_rls.sql` in Supabase SQL Editor (owner action)
+- Run end-to-end test with 2 anonymous profiles after migration
+- Phase 3: Ethical monetization (M3) — AdMob rewarded behind AdsManager.gd

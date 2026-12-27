@@ -219,6 +219,7 @@ func _ready() -> void:
 	var backend = _backend_client()
 	if backend != null and backend.is_available():
 		backend.profile_loaded.connect(_on_profile_loaded)
+		backend.rivals_found.connect(_on_rivals_found)
 		backend.paybacks_loaded.connect(_on_paybacks_loaded)
 		backend.request_failed.connect(_on_backend_error)
 		_sync_profile()
@@ -272,6 +273,17 @@ func _on_profile_loaded(profile: Dictionary) -> void:
 	rival_id = profile.get("id", rival_id)
 	rival_name = profile.get("village_name", rival_name)
 	rival_rating = int(profile.get("village_rating", rival_rating))
+
+## Handle rival results from find_rivals / find_rival RPC.
+func _on_rivals_found(rivals: Array) -> void:
+	if rivals.is_empty():
+		return
+	var rival: Dictionary = rivals[0]
+	if rival.has("id") and rival.get("id", "") == player_id:
+		return
+	rival_id = rival.get("id", rival_id)
+	rival_name = rival.get("village_name", rival_name)
+	rival_rating = int(rival.get("village_rating", rival_rating))
 
 
 func _on_backend_error(message: String) -> void:
