@@ -75,6 +75,12 @@ func _ready() -> void:
 		add_child(sim)
 		return
 
+	# Headless fuzz test: godot --headless --path . --quit --run-fuzz-test [seed]
+	if OS.get_cmdline_args().has("--run-fuzz-test"):
+		var fuzz: Node = preload("res://tests/fuzz/fuzz_test.gd").new()
+		add_child(fuzz)
+		return
+
 	var backdrop := preload("res://scripts/TownBackdrop.gd").new()
 	add_child(backdrop)
 
