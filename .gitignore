@@ -10,3 +10,4 @@ export_credentials.cfg
 android/
 *.tmp
 tests/sim/economy_results.csv
+data/ads_config.json

@@ -47,6 +47,14 @@ func refresh() -> void:
 		claim.disabled = mission["claimed"] or mission["progress"] < mission["target"]
 		claim.pressed.connect(_on_claim_mission.bind(mission["id"]))
 		row.add_child(claim)
+
+		# Double reward via rewarded ad (player-initiated, Phase 3.2)
+		var dbl_btn := Button.new()
+		dbl_btn.text = "2x"
+		dbl_btn.set_tooltip_text("Watch ad for double reward")
+		dbl_btn.disabled = mission["claimed"] or mission["progress"] < mission["target"]
+		dbl_btn.pressed.connect(_on_double_mission_reward.bind(mission["id"], mission["reward"]))
+		row.add_child(dbl_btn)
 		missions_box.add_child(row)
 
 	if collection_label != null:
@@ -71,3 +79,16 @@ func _on_claim_mission(mission_id: String) -> void:
 		_show_toast(GameState.last_action_message)
 	else:
 		_show_toast(_t("mission.finish"))
+
+## Double mission reward via rewarded ad (Phase 3.2).
+## Player-initiated: watches ad, then mission reward is doubled.
+func _on_double_mission_reward(mission_id: String, reward: int) -> void:
+	AdsManager.show_rewarded(func(granted: bool):
+		if granted:
+			GameState.coins += reward
+			GameState.last_action_message = "Double reward! +%d acorns (ad bonus)." % reward
+			GameState._save_game()
+			_show_toast(GameState.last_action_message)
+		else:
+			_show_toast(_t("toast.energy_denied"))
+	)
