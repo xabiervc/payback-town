@@ -25,6 +25,7 @@ const PRESTIGE_BASE_COST := 1000
 const PRESTIGE_MULTIPLIER_PER_LEVEL := 0.15
 const MAX_PRESTIGE_LEVEL := 10
 const SAVE_VERSION := 2
+const OFFLINE_CAP_HOURS := 24.0
 
 ## Index 0 is unused (tier 0 = empty cell).
 const TIER_NAMES := ["", "Acorn", "Pinecone", "Berry Basket", "Honeycomb", "Treasure Chest", "Golden Acorn"]
@@ -186,7 +187,7 @@ const ACHIEVEMENT_DEFS := [
 	{"id": "season_champion", "name": "Season Champion", "description": "Finish a Feud Season in 1st place", "tier": 3, "reward": {"type": "coins", "amount": 1000}, "target": 1, "stat": "season_wins"},
 ]
 
-const SAVE_PATH := "user://save.json"
+var SAVE_PATH := "user://save.json"
 
 
 func _ready() -> void:
@@ -872,6 +873,67 @@ func _migrate_save(data: Dictionary, from_version: int) -> void:
 		pass
 
 
+## Reset all state to initial values for test isolation.
+## Tests call this at the start, then set up their own known state.
+## Backend sync is disabled so no network calls are made during tests.
+func reset_for_tests() -> void:
+	player_village_name = "Your Hollow"
+	coins = 20
+	grid.resize(GRID_ROWS * GRID_COLS)
+	grid.fill(0)
+	spawn_energy = SPAWN_ENERGY_MAX
+	last_energy_regen_unix = 0
+	decorations_owned = []
+	discovered_tiers.resize(MAX_TIER + 1)
+	discovered_tiers.fill(false)
+	welcome_gift_claimed = false
+	rival_name = "Hazel's Hollow"
+	rival_id = ""
+	rival_rating = 40
+	last_payback_date = ""
+	times_i_got_hit = 0
+	streak_count = 0
+	last_login_date = ""
+	streak_freeze_available = false
+	tutorial_completed = false
+	last_action_message = ""
+	backend_sync_enabled = false
+	merges_today = 0
+	decorations_today = 0
+	mission_rewards_claimed = []
+	mission_date = today_string()
+	incoming_payback_pending = false
+	incoming_payback_from = ""
+	incoming_payback_amount = 0
+	feud_score = 0
+	season_key = ""
+	season_reward_claimed = false
+	payback_history = []
+	combo_count = 0
+	best_combo = 0
+	last_merge_unix = 0
+	_init_default_rivals()
+	current_seasonal_event = ""
+	seasonal_event_start = 0
+	seasonal_event_claimed = false
+	prestige_level = 0
+	prestige_points = 0
+	total_merges = 0
+	total_golden_harvested = 0
+	total_decorations_placed = 0
+	total_paybacks_done = 0
+	village_rating_peak = 0
+	discovered_tiers_count = 0
+	season_wins = 0
+	achievements_unlocked = []
+	last_save_unix = 0
+	offline_coins_accumulated = 0
+	save_version = SAVE_VERSION
+	pets_owned = []
+	active_pet_id = ""
+	player_id = ""
+
+
 func complete_tutorial() -> void:
 	tutorial_completed = true
 	_save_game()
@@ -1169,7 +1231,7 @@ func _calculate_offline_rewards() -> void:
 	if elapsed_seconds < 300:
 		return  # Less than 5 minutes, no offline rewards
 	var elapsed_hours := float(elapsed_seconds) / 3600.0
-	var max_offline_hours := 24.0  # Cap at 24 hours
+	var max_offline_hours := OFFLINE_CAP_HOURS  # Cap at 24 hours
 	elapsed_hours = minf(elapsed_hours, max_offline_hours)
 
 	# Base offline income: village rating * hours * prestige multiplier
@@ -1187,7 +1249,7 @@ func get_offline_reward_preview() -> Dictionary:
 	var now := int(Time.get_unix_time_from_system())
 	var elapsed_seconds := now - last_save_unix
 	var elapsed_hours := float(elapsed_seconds) / 3600.0
-	var max_offline_hours := 24.0
+	var max_offline_hours := OFFLINE_CAP_HOURS
 	elapsed_hours = minf(elapsed_hours, max_offline_hours)
 	var base_income := get_idle_income_per_hour() * elapsed_hours
 	return {"hours": elapsed_hours, "coins": int(base_income)}

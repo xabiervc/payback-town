@@ -17,7 +17,7 @@ var selected_rival_index: int = 0
 var steal_btn: Button
 
 func _t(key: String, args: Array = []) -> String:
-    return I18n.t(key, args)
+	return I18n.t(key, args)
 
 var header_label: Label
 var coins_label: Label

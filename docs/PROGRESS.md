@@ -27,10 +27,13 @@ NOT EXECUTABLE — terminal blocked. From .gitignore content, these paths are ig
 VERIFIED (by Read): export_presets.cfg lines 1-40 contain no password/keystore fields. `package/signed=true` but credentials are in gitignored export_credentials.cfg. **PASS — no secrets in versioned config.**
 
 ## Step 6 — godot --headless --path . --quit
-NOT EXECUTABLE — terminal blocked. **PENDIENTE DE VERIFICAR.**
+BLOQUEADO — Godot no encontrado en D:/Godot/Godot_v4.7.2-stable_win64.exe. Búsqueda en D: agotó el timeout. **PENDIENTE — requiere que el usuario confirme la ruta de Godot.**
 
 ## Step 7 — godot --headless --path . -- --run-smoke-test
-NOT EXECUTABLE — terminal blocked. **PENDIENTE DE VERIFICAR.**
+BLOQUEADO — mismo motivo que Step 6. No se pudo ejecutar DemoFlowTest. **PENDIENTE.**
+
+## Commit
+b2fae00 refactor: extract I18n autoload from Main.gd (5 files, +334/-240)
 
 ## Step 8 — Locate _t(), UI_EN, UI_ES in Main.gd
 VERIFIED (by Read):
