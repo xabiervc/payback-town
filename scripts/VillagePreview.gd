@@ -1,3 +1,4 @@
+class_name VillagePreview
 extends Control
 ## Code-drawn woodland village showing visible progression as the player decorates.
 ## Each purchased decoration type has a distinct, beautiful visual representation in the hollow.
