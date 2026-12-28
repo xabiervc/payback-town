@@ -1,0 +1,10 @@
+[lune]
+src = "ReplicatedStorage/Payback/GameLogic"
+analysis = true
+
+[lune.errors]
+syntax = "warn"
+type = "warn"
+
+[[lune.includes]]
+path = "ReplicatedStorage/Payback/GameLogic"

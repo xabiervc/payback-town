@@ -1,0 +1,43 @@
+{
+  "$schema": "https://raw.githubusercontent.com/rojo-rbx/rojo/7.x/rojo-schema.json",
+  "name": "Payback Town",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "Payback": {
+        "$className": "Folder",
+        "Config": {
+          "$className": "Folder"
+        },
+        "I18n": {
+          "$className": "Folder"
+        },
+        "GameLogic": {
+          "$className": "Folder"
+        },
+        "Network": {
+          "$className": "Folder"
+        },
+        "SaveSchema": {
+          "$className": "Folder"
+        }
+      }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "Payback": {
+        "$className": "Folder"
+      }
+    },
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "StarterPlayerScripts": {
+        "$className": "Folder"
+      }
+    },
+    "StarterGui": {
+      "$className": "StarterGui"
+    }
+  }
+}

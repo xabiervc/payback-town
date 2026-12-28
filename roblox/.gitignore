@@ -1,0 +1,16 @@
+# Rojo build outputs
+*.rbxlx
+*.rbmx
+output/
+
+# Studio cache
+.user.lock
+
+# Luau / Lune output
+.lune/
+
+# StyLua cache
+.sty-lua/
+
+# Logs
+*.log
