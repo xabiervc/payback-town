@@ -136,7 +136,7 @@ func _on_cell_pressed(i: int) -> void:
 		if spawned:
 			SfxManager.play_spawn()
 			_animate_cell(i)
-			_spawn_floating_text("+Acorn", grid_buttons[i].global_position + Vector2(25, 0), Color("#7a523a"))
+			_spawn_floating_text(_t("ui.spawner"), grid_buttons[i].global_position + Vector2(25, 0), Color("#7a523a"))
 			_spawn_burst_particles(grid_buttons[i].global_position + Vector2(35, 35), Color("#f2d28a"), 6)
 		selected_cell = -1
 	elif selected_cell == -1:
@@ -144,7 +144,7 @@ func _on_cell_pressed(i: int) -> void:
 			if GameState.collect_tile(i):
 				SfxManager.play_collect()
 				_animate_cell(i)
-				_spawn_floating_text("HARVEST! 🌟", grid_buttons[i].global_position + Vector2(10, 0), Color("#d99f36"), 22)
+				_spawn_floating_text(_t("ui.harvest_celebration"), grid_buttons[i].global_position + Vector2(10, 0), Color("#d99f36"), 22)
 				_spawn_burst_particles(grid_buttons[i].global_position + Vector2(35, 35), Color("#e4b84f"), 16)
 				if not first_golden_harvest:
 					first_golden_harvest = true
@@ -160,9 +160,9 @@ func _on_cell_pressed(i: int) -> void:
 			SfxManager.play_merge(GameState.combo_count)
 			_animate_merge(first_cell, i)
 			_flash_combo_indicator(GameState.combo_count)
-			var txt := "+%d 🌰" % GameState.sell_value(GameState.grid[i])
+			var txt := _t("ui.merge_reward") % [GameState.sell_value(GameState.grid[i])]
 			if GameState.combo_count > 1:
-				txt += " COMBO x%d!" % GameState.combo_count
+				txt += _t("ui.merge_combo") % [GameState.combo_count]
 			_spawn_floating_text(txt, grid_buttons[i].global_position + Vector2(15, 0), Color("#2e5c1e"), 20 if GameState.combo_count > 1 else 18)
 			_spawn_burst_particles(grid_buttons[i].global_position + Vector2(35, 35), Color("#2e5c1e") if GameState.combo_count <= 1 else Color("#e4b84f") if GameState.combo_count < 5 else Color("#d98c73") if GameState.combo_count < 10 else Color("#e63946"), 8 + GameState.combo_count * 2)
 			if GameState.combo_count >= 5:
@@ -181,13 +181,13 @@ func _show_golden_harvest_celebration(cell_index: int) -> void:
 	content.add_theme_constant_override("separation", 16)
 
 	var title := Label.new()
-	title.text = "🌟 LEGENDARY HARVEST! 🌟"
+	title.text = _t("ui.golden_harvest_title")
 	title.add_theme_font_size_override("font_size", 28)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(title)
 
 	var msg := Label.new()
-	msg.text = "You've discovered the Golden Acorn!\nThis legendary treasure pays a massive harvest and frees the tile for new growth."
+	msg.text = _t("ui.golden_harvest_body")
 	msg.add_theme_font_size_override("font_size", 16)
 	msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	msg.autowrap_mode = TextServer.AUTOWRAP_WORD

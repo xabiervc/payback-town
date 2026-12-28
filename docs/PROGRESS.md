@@ -58,12 +58,12 @@
 - 3.4 Pet acquisition zero pay-to-win ✅
 - 3.5 Lint rule: interstitial detection ✅
 
-## Phase 4 — Polish (M4) — 1/8 STARTED
+## Phase 4 — Polish (M4) — 2/8 STARTED
 - 4.1 Interactive tutorial — STARTED (Tutorial autoload created, integrated into Main.gd)
 - 4.2 Game feel — NOT_STARTED
 - 4.3 Cohesive art system — NOT_STARTED
 - 4.4 Accessibility — NOT_STARTED
-- 4.5 Generalized localization — NOT_STARTED
+- 4.5 Generalized localization — L3: Start I18n migration of player-facing strings
 - 4.6 Performance measurement — NOT_STARTED
 - 4.7 Data-driven timed events & album — NOT_STARTED
 - 4.8 UI QA — NOT_STARTED
