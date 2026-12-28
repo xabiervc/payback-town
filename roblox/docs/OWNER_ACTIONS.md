@@ -1,48 +1,61 @@
-# Owner Actions — Payback Town Roblox port
+# Owner Actions Required
 
-Actions that require the owner's sign-in, environment setup, or direct Studio access.
+This document lists all actions that require the repository owner's involvement
+(cannot be performed autonomously by this session).
 
-## Studio MCP connection (R0.6 — BLOCKED pending owner sign-in)
+## Studio MCP Connection (R0.6)
 
-**Prerequisite**: Open Roblox Studio at `C:\Users\Usuario\AppData\Local\Roblox\Versions\version-f5b76192db064e09\RobloxStudioBeta.exe` and ensure the owner is signed in.
+The official Roblox Studio MCP server at `create.roblox.com/docs/studio/mcp`
+requires the owner to:
+1. Sign in to Roblox Studio Beta at
+   `C:\Users\Usuario\AppData\Local\Roblox\Versions\version-*/RobloxStudioBeta.exe`
+2. Enable MCP server access in Studio settings
+3. Grant permission for this client to connect
 
-**Steps**:
-1. Launch Roblox Studio Beta.
-2. Sign in with the owner's Roblox account (required for MCP server to accept connections).
-3. Enable the built-in Studio MCP server (Settings → Studio → MCP Server → Enable).
-4. Configure MCP client to connect to the Studio MCP server (default port and protocol per create.roblox.com/docs/studio/mcp).
-5. Prove connection: list the data model or run a trivial Luau script via MCP:
-   ```lua
-   print(game:GetService("Players").Name)
-   ```
-   Expected output: `Players`
-6. Paste literal output (exit code + stdout) into a `roblox/tests/` log file.
+Once connected, the following can be verified:
+- Data model hierarchy arrived from Rojo build
+- Playtest on PC and mobile devices
+- DataStore access from Studio (requires API access enabled)
 
-**Owner action needed**: Sign-in to Studio is required before MCP can connect.
+## Studio Playtest (R7.1, R4.4)
 
-## Windows export / private publish (R7.4)
+The owner needs to:
+1. Open `output/PaybackTown.rbxlx` in Roblox Studio
+2. Run multi-client playtest (2 clients) for payback inbox testing
+3. Take screenshots at phone-portrait (1080x1920) and desktop resolutions
+4. Verify save → leave → rejoin persistence
 
-**Prerequisite**: Roblox account with publishing permissions. Studio export to `.rbxlx` place file.
+## Private Experience Publishing (R7.2)
 
-**Steps**:
-1. Open the built `.rbmx` place in Studio (via Rojo `rojo serve` or Rojo `build`).
-2. File → Publish to Roblox → Create new experience → set name "Payback Town" → Private experience.
-3. Paste the experience URL and place ID into `roblox/docs/OWNER_PLAYTEST_GUIDE.md`.
-4. Owner verifies on PC (Roblox app) and mobile (Roblox mobile app, APK install).
-5. Paste playtest evidence (screenshots at phone-portrait + desktop resolution, save→leave→rejoin persistence test).
+The owner needs to:
+1. Upload the place to Roblox as a private experience
+2. Configure experience settings (age guidance, permissions)
+3. Test on mobile via Roblox mobile app
+4. Publish updates as needed
 
-**Owner action needed**: Publishing to Roblox platform requires owner credentials and account.
+## DataStore API Access (Studio)
 
-## DataStore live verification
+DataStore operations in Studio require API access to be enabled:
+- Studio → Game Settings → Security → Enable Studio Access to API Services
+- Without this, DataStoreManager will fail in Studio playtest
 
-**Prerequisite**: Roblox DataStore access via Studio playtest or published experience.
+## Godot Repository
 
-**Steps**:
-1. Run `lune run roblox/tests/run_all.luau` in Studio playtest.
-2. Verify DataStore save/load persists across `PlayerRemoving` / `BindToClose`.
-3. Paste literal output with exit code.
+The Godot repository at `github.com/xabiervc/payback-town` (branch `main`) is
+frozen as a design reference. No Godot files should be modified, tested, or
+extended. All new work is in `roblox/`.
 
-**Owner action needed**: Requires Studio running with owner signed in.
+## Supabase Migrations
 
----
-*End of owner actions. All other R0–R4 work can proceed without Studio.*
+The original design referenced Supabase migrations (002, 003, 004) for the
+Godot version. In the Roblox port, these are replaced by DataStore persistence.
+No Supabase setup is needed.
+
+## Summary
+
+| Action | Section | Status |
+|--------|---------|--------|
+| Studio sign-in + MCP enable | R0.6 | OWNER-ACTION |
+| Studio playtest + screenshots | R4.4, R7.1 | OWNER-ACTION |
+| Private experience publish | R7.2 | OWNER-ACTION |
+| Studio API access enable | Studio setup | OWNER-ACTION |
