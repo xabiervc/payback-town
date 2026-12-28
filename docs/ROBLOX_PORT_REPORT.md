@@ -180,7 +180,7 @@ Plus new keys added in Tier 0 work: `tier.*`, `decor.*`, `default.village_name`,
 | `scripts/autoload/SfxManager.gd` | Rewrite | Godot audio → Roblox SoundService. |
 | `data/economy.json` | Reusable | Pure JSON → Roblox ModuleScript returning a table (or kept as JSON asset read via HttpService). |
 | `tests/*.gd` | Rewrite | GDScript unit tests → Luau unit tests (Lune/Selene compatible). |
-| `project.godot` | Not applicable | Roblox uses .rbxmx places + Rojo project.toml. |
+| `project.godot` | Not applicable | Roblox uses .rbxl/.rbxlx places + Rojo default.project.json. |
 | `supabase/migrations/*.sql` | Rewrite | SQL schema → Roblox DataStore schema + optional external database. |
 
 ---
