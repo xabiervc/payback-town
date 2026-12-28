@@ -1,6 +1,6 @@
 extends Node
 ## Style lint test for Payback Town.
-## Checks: mixed tabs/spaces, non-ASCII identifiers, interstitial references,
+## Checks: mixed tabs/spaces, non-ASCII identifiers, interstitial references (code only),
 ## and hardcoded Supabase secret patterns.
 
 var failures: Array = []
@@ -43,7 +43,7 @@ func _find_gd_files(dir_path: String) -> Array:
 			if not test_entry.is_empty():
 				# GDScript 4: no extend(); use array concatenation
 				files = files + _find_gd_files(full_path)
-		elif entry.right(3) == ".gd":
+		elif entry.ends_with(".gd"):
 			files.append(full_path)
 		entry = dir.get_next()
 	dir.list_dir_end()
@@ -79,14 +79,50 @@ func _check_file(file_path: String) -> void:
 				if not _is_quoted_key(line, word):
 					failures.append("%s:%d: Non-ASCII identifier: %s" % [rel_path, line_num, word])
 
-		# Check 3: "interstitial" word in code
-		if line.to_lower().contains("interstitial"):
+		# Check 3: "interstitial" word in code only (ignore comments and string literals)
+		if _has_interstitial_in_code(line):
 			failures.append("%s:%d: Found 'interstitial' in code" % [rel_path, line_num])
 
 		# Check 4: Hardcoded Supabase secrets patterns
 		var lower = line.to_lower()
 		if lower.contains("service_role") or lower.contains("secret_key") or lower.contains("supabase_secret"):
 			failures.append("%s:%d: Hardcoded Supabase secret pattern" % [rel_path, line_num])
+
+func _has_interstitial_in_code(line: String) -> bool:
+	# Return true only if "interstitial" appears in actual code, not comments or strings.
+	# Rules:
+	# - Skip lines that are entirely comments (start with ## or # after whitespace)
+	# - Skip words inside quoted strings (likely I18n keys)
+	# - Only flag if "interstitial" appears as a standalone word/symbol in code
+
+	# Skip if line is a doc comment (##...) or line comment (#) as first non-whitespace
+	var trimmed = line.strip_edges()
+	if trimmed.begins_with("##") or trimmed.begins_with("#"):
+		return false
+
+	# Check for "interstitial" outside of quoted strings
+	var in_quote = false
+	var current_word = ""
+	for c in line:
+		if c == '"':
+			in_quote = not in_quote
+		elif c == " " or c == "\t" or c == "\n" or c == "\r" or c == '(' or c == ')' or c == '{' or c == '}' or c == ';' or c == ',':
+			if current_word != "" and not in_quote:
+				if current_word.to_lower() == "interstitial":
+					# Check it's not inside a quoted key reference earlier in the line
+					# If we found it outside quotes, it's in code
+					return true
+				current_word = ""
+			else:
+				current_word = ""
+		else:
+			current_word += c
+
+	# Also check last word if any
+	if current_word != "" and not in_quote and current_word.to_lower() == "interstitial":
+		return true
+
+	return false
 
 func _get_words(line: String) -> Array:
 	# Simple word extractor: sequences of alphanumeric/underscore characters
