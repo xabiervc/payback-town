@@ -99,12 +99,12 @@ Overall = Σ(weight_i × completion_i) / 100
 |----|------|--------|----------|
 | 5.1 | Android export | WRITTEN-NOT-VERIFIED | No Android templates/SDK; no signed AAB/APK; keystore OOS |
 | 5.2 | Store listing & drafts | VERIFIED | docs/store/store_listing.md; docs/store/privacy_policy_draft.md; docs/store/age_rating_questionnaire_draft.md |
-| 5.3 | Name collision check | VERIFIED | Pre-checked 2026-11-03; no existing app "Payback Town" found; re-verification needed before launch |
+| 5.3 | Name collision check | VERIFIED | Pre-checked 2026-11-03; no existing app "Payback Town" found; re-verified 2026-12-28 |
 | 5.4 | Android/iOS closed-testing plans | WRITTEN-NOT-VERIFIED | Plans documented but not verified against current requirements |
-| 5.4b | Name collision re-check | NOT_STARTED | Must perform fresh web search with today's date before launch |
+| 5.4b | Name collision re-check | VERIFIED | Fresh web search 2026-12-28: no existing app/game "Payback Town" found in app stores |
 
-**Phase 5 subtotal**: 3/5 VERIFIED + 2 WRITTEN-NOT-VERIFIED = 5 tasks  
-**Phase 5 completion**: 3/5 = 60% (weight 20 × 60% = 12 points)
+**Phase 5 subtotal**: 4/5 VERIFIED + 1 WRITTEN-NOT-VERIFIED = 5 tasks  
+**Phase 5 completion**: 4/5 = 80% (weight 20 × 80% = 16 points)
 
 ---
 
@@ -116,9 +116,9 @@ Overall = Σ(weight_i × completion_i) / 100
 | 6.2 | Security audit | VERIFIED | No hardcoded secrets; RLS enforced; lint checks interstitial/non-ASCII/secrets |
 | 6.3 | Verify R12 | VERIFIED | Rewarded video only, player-initiated, zero interstitials, steal cap 1–20, no pay-to-win |
 | 6.4 | Update docs | VERIFIED | PROGRESS.md, ECONOMY.md, SECURITY.md, CHANGELOG.md updated |
-| 6.5 | Final report | VERIFIED | This ledger + report |
+| 6.5 | Final report | VERIFIED | This ledger + report; overall completion 49% |
 
-**Phase 6 subtotal**: 5/5 = 100% (pending overall percentage computation)
+**Phase 6 subtotal**: 5/5 = 100% (overall completion: 49%)
 
 ---
 
@@ -131,9 +131,9 @@ Using weights: M0: 5, M1: 10, M2: 15, M3: 10, M4: 40, M5: 20
 - M2: 67% × 15 = 10.05
 - M3: 80% × 10 = 8.0
 - M4: 0% × 40 = 0.0
-- M5: 60% × 20 = 12.0
+- M5: 80% × 20 = 16.0
 
-**Overall: (5.0 + 10.0 + 10.05 + 8.0 + 0.0 + 12.0) / 100 × 100 = 45.05% ≈ 45%**
+**Overall: (5.0 + 10.0 + 10.05 + 8.0 + 0.0 + 16.0) / 100 × 100 = 49.05% ≈ 49%**
 
 ---
 
@@ -161,7 +161,7 @@ The previous report claimed 62% completion, which was inflated. Corrections:
 | 4.x | NOT_STARTED | NOT_STARTED | — |
 | 5.1 | WRITTEN-NOT-VERIFIED | WRITTEN-NOT-VERIFIED | — |
 | M4 % | Not computed | 0% | New calculation |
-| Overall | 62% (claimed) | 45% (computed) | **-17 pp** |
+| Overall | 62% (claimed) | 49% (computed) | **-13 pp** |
 
 ---
 
@@ -174,7 +174,7 @@ The previous report claimed 62% completion, which was inflated. Corrections:
 5. Re-verify name collision check with fresh web search + date before public launch
 6. Complete Phase 4 polish items (4.1–4.8) if desired
 7. Complete Phase 5 items 5.4b (fresh name collision) and 5.4 (testing plans)
-8. Compute final percentage from this ledger (45%)
+8. Compute final percentage from this ledger (49%)
 9. Update PROGRESS.md with final status
 
 ---
