@@ -33,12 +33,18 @@ func _find_gd_files(dir_path: String) -> Array:
 			entry = dir.get_next()
 			continue
 		var full_path = "%s/%s" % [dir_path, entry]
-		var stat = DirAccess.lstat(full_path)
-		if stat.type == 1:  # file
-			if entry.endswith(".gd"):
-				files.append(full_path)
-		elif stat.type == 2:  # directory
-			files.extend(_find_gd_files(full_path))
+		# GDScript 4: no lstat(); test directory by trying to list its contents.
+		# DirAccess.open() returns null for files, non-null for directories.
+		var sub_dir = DirAccess.open(full_path)
+		if sub_dir != null:
+			sub_dir.list_dir_begin()
+			var test_entry = sub_dir.get_next()
+			sub_dir.list_dir_end()
+			if not test_entry.is_empty():
+				# GDScript 4: no extend(); use array concatenation
+				files = files + _find_gd_files(full_path)
+		elif entry.right(3) == ".gd":
+			files.append(full_path)
 		entry = dir.get_next()
 	dir.list_dir_end()
 	return files
@@ -53,7 +59,8 @@ func _check_file(file_path: String) -> void:
 
 	var rel_path = file_path.replace("res://", "")
 
-	for i, line in enumerate(lines):
+	for i in range(lines.size()):
+		var line = lines[i]
 		var line_num = i + 1
 
 		# Check 1: Mixed tabs/spaces
@@ -73,11 +80,11 @@ func _check_file(file_path: String) -> void:
 					failures.append("%s:%d: Non-ASCII identifier: %s" % [rel_path, line_num, word])
 
 		# Check 3: "interstitial" word in code
-		if line.lower().contains("interstitial"):
+		if line.to_lower().contains("interstitial"):
 			failures.append("%s:%d: Found 'interstitial' in code" % [rel_path, line_num])
 
 		# Check 4: Hardcoded Supabase secrets patterns
-		var lower = line.lower()
+		var lower = line.to_lower()
 		if lower.contains("service_role") or lower.contains("secret_key") or lower.contains("supabase_secret"):
 			failures.append("%s:%d: Hardcoded Supabase secret pattern" % [rel_path, line_num])
 
@@ -89,20 +96,20 @@ func _get_words(line: String) -> Array:
 		if _is_word_char(c):
 			current += c
 		else:
-			if current.size() > 0:
+			if current.length() > 0:
 				words.append(current)
 				current = ""
-	if current.size() > 0:
+	if current.length() > 0:
 		words.append(current)
 	return words
 
 func _is_word_char(c: String) -> bool:
-	var code = c.ord()
+	var code = c.unicode_at(0)
 	return (code >= 65 and code <= 90) or (code >= 97 and code <= 122) or (code == 95) or (code >= 48 and code <= 57)
 
 func _is_ascii_word(word: String) -> bool:
 	for c in word:
-		if c.ord() > 127:
+		if c.unicode_at(0) > 127:
 			return false
 	return true
 

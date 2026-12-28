@@ -9,7 +9,7 @@ var player_a_id: String = ""
 var player_b_id: String = ""
 
 func _ready() -> void:
-	if OS.get_cmdline_args().has("--run-e2e-social-test"):
+	if OS.get_cmdline_args().has("--run-e2e-social"):
 		_run_all()
 		_report()
 

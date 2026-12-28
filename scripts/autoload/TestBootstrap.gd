@@ -16,10 +16,20 @@ const TEST_FLAGS := {
 	"--run-schema-test": "res://tests/schema_test.gd",
 	"--run-economy-sim": "res://tests/sim/economy_sim.gd",
 	"--run-fuzz-test": "res://tests/fuzz/fuzz_test.gd",
+	"--run-lint-style": "res://tests/lint_style.gd",
+	"--run-e2e-social": "res://tests/e2e_social_test.gd",
 }
 
+## Returns true when tests are allowed to run (debug build or PAYBACK_TESTS=1).
+## Release builds must contain no test entry points.
+func tests_allowed() -> bool:
+	if OS.is_debug_build():
+		return true
+	var payback_tests := OS.get_environment("PAYBACK_TESTS")
+	return not payback_tests.is_empty() and payback_tests != "0"
+
 func _ready() -> void:
-	if not OS.is_debug_build():
+	if not tests_allowed():
 		return
 	var args := OS.get_cmdline_args()
 	for flag in TEST_FLAGS.keys():

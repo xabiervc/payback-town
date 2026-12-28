@@ -45,46 +45,10 @@ func get_game_theme() -> Theme:
 	return _build_game_theme()
 
 func _ready() -> void:
-	# Headless smoke test mode: godot --headless --path . --quit --run-smoke-test
-	if OS.get_cmdline_args().has("--run-smoke-test"):
-		var test := preload("res://tests/DemoFlowTest.gd").new()
+	# Test bootstrap: single entry point for all --run-* flags in debug builds.
+	if TestBootstrap.is_test_mode():
+		var test: Node = load(TestBootstrap.test_to_run).new()
 		add_child(test)
-		return
-
-	# Headless unit tests: godot --headless --path . --quit --run-unit-tests
-	if OS.get_cmdline_args().has("--run-unit-tests"):
-		var unit_test := preload("res://tests/unit/gamestate_unit.gd").new()
-		add_child(unit_test)
-		return
-
-	# Headless i18n audit mode: godot --headless --path . --quit --run-i18n-audit
-	if OS.get_cmdline_args().has("--run-i18n-audit"):
-		var audit := preload("res://tests/i18n_audit.gd").new()
-		add_child(audit)
-		return
-
-	# Headless schema validation mode: godot --headless --path . --quit --run-schema-test
-	if OS.get_cmdline_args().has("--run-schema-test"):
-		var test := preload("res://tests/schema_test.gd").new()
-		add_child(test)
-		return
-
-	# Headless test runner: godot --headless --path . --quit --run-all-tests
-	if OS.get_cmdline_args().has("--run-all-tests"):
-		var runner := preload("res://tests/run_all.gd").new()
-		add_child(runner)
-		return
-
-	# Headless economy simulation: godot --headless --path . --quit --run-economy-sim
-	if OS.get_cmdline_args().has("--run-economy-sim"):
-		var sim: Node = preload("res://tests/sim/economy_sim.gd").new()
-		add_child(sim)
-		return
-
-	# Headless fuzz test: godot --headless --path . --quit --run-fuzz-test [seed]
-	if OS.get_cmdline_args().has("--run-fuzz-test"):
-		var fuzz: Node = preload("res://tests/fuzz/fuzz_test.gd").new()
-		add_child(fuzz)
 		return
 
 	var backdrop := preload("res://scripts/TownBackdrop.gd").new()
