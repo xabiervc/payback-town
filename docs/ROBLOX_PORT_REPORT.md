@@ -70,11 +70,11 @@ The player has a 5x4 grid (`scripts/autoload/GameState.gd:18-19`). Each cell can
 
 | Id | Name (EN) | Cost | Bonus type | Bonus value |
 |----|-----------|------|------------|-------------|
-| raccoon | pet.raccoon | 0 | merge_income | +10% acorns from merges |
-| fox | pet.fox (Zorro) | 200 | energy_cap | +1 merge energy capacity |
-| hedgehog | pet.hedgehog (Erizo) | 500 | rating_bonus | +5% village rating from decorations |
-| owl | pet.owl (Búho) | 1000 | offline_income | +20% offline income |
-| squirrel | pet.squirrel (Ardilla) | 2000 | payback_bonus | +1 acorn on daily payback |
+| raccoon | Raccoon | 0 | merge_income | +10% acorns from merges |
+| fox | Fox | 200 | energy_cap | +1 merge energy capacity |
+| hedgehog | Hedgehog | 500 | rating_bonus | +5% village rating from decorations |
+| owl | Owl | 1000 | offline_income | +20% offline income |
+| squirrel | Squirrel | 2000 | payback_bonus | +1 acorn on daily payback |
 
 **Seasonal events** (`scripts/autoload/GameState.gd:152-159`, `scripts/data/economy.json:39-45`): 6 events, each 7 days duration.
 
