@@ -1,0 +1,8 @@
+{
+  "missions": [
+    {"id": "merge", "name": "Make your first merge", "target": 1, "reward": 20},
+    {"id": "decorate", "name": "Place your first decoration", "target": 1, "reward": 30},
+    {"id": "payback", "name": "Visit a rival", "target": 1, "reward": 40}
+  ],
+  "source": "scripts/autoload/GameState.gd lines 128-132 (MISSION_DEFS); scripts/data/economy.json lines 85-89"
+}

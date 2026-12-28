@@ -1,0 +1,10 @@
+{
+  "pets": [
+    {"id": "raccoon", "name_key": "pet.raccoon", "icon": "🦝", "description_key": "pet.raccoon_desc", "cost": 0, "bonus_type": "merge_income", "bonus_value": 0.10},
+    {"id": "fox", "name_key": "pet.fox", "icon": "🦊", "description_key": "pet.fox_desc", "cost": 200, "bonus_type": "energy_cap", "bonus_value": 1.0},
+    {"id": "hedgehog", "name_key": "pet.hedgehog", "icon": "🦔", "description_key": "pet.hedgehog_desc", "cost": 500, "bonus_type": "rating_bonus", "bonus_value": 0.05},
+    {"id": "owl", "name_key": "pet.owl", "icon": "🦉", "description_key": "pet.owl_desc", "cost": 1000, "bonus_type": "offline_income", "bonus_value": 0.20},
+    {"id": "squirrel", "name_key": "pet.squirrel", "icon": "🐿️", "description_key": "pet.squirrel_desc", "cost": 2000, "bonus_type": "payback_bonus", "bonus_value": 1.0}
+  ],
+  "source": "scripts/autoload/GameState.gd lines 143-149 (PET_DEFS); scripts/data/economy.json lines 31-37"
+}

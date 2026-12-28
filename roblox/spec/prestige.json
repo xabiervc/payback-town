@@ -1,0 +1,18 @@
+{
+  "base_cost": 1000,
+  "multiplier_per_level": 0.15,
+  "max_level": 10,
+  "rewards": [
+    {"level": 1, "name": "Acorn Ancestor", "multiplier": 0.15, "description": "All acorn gains increased by 15%", "unlock": "Golden border on village name"},
+    {"level": 2, "name": "Pinecone Patriarch", "multiplier": 0.30, "description": "All acorn gains increased by 30%", "unlock": "Sparkle trail on merges"},
+    {"level": 3, "name": "Berry Baron", "multiplier": 0.45, "description": "All acorn gains increased by 45%", "unlock": "Custom village banner"},
+    {"level": 4, "name": "Honey Herald", "multiplier": 0.60, "description": "All acorn gains increased by 60%", "unlock": "Honey drip animation"},
+    {"level": 5, "name": "Treasure Titan", "multiplier": 0.75, "description": "All acorn gains increased by 75%", "unlock": "Chest glow effect"},
+    {"level": 6, "name": "Golden Guardian", "multiplier": 0.90, "description": "All acorn gains increased by 90%", "unlock": "Golden acorn particle trail"},
+    {"level": 7, "name": "Forest Sovereign", "multiplier": 1.05, "description": "All acorn gains increased by 105%", "unlock": "Seasonal crown cosmetic"},
+    {"level": 8, "name": "Woodland Warden", "multiplier": 1.20, "description": "All acorn gains increased by 120%", "unlock": "Ambient firefly swarm"},
+    {"level": 9, "name": "Canopy King", "multiplier": 1.35, "description": "All acorn gains increased by 135%", "unlock": "Animated sky background"},
+    {"level": 10, "name": "Eternal Elder", "multiplier": 1.50, "description": "All acorn gains increased by 150%", "unlock": "Prestige hall of fame entry"}
+  ],
+  "source": "scripts/autoload/GameState.gd lines 162-173 (PRESTIGE_REWARDS); scripts/data/economy.json lines 46-62"
+}

@@ -1,0 +1,12 @@
+{
+  "tiers": [
+    {"tier": 0, "name": "", "icon": "", "description": "", "sell_value": 0},
+    {"tier": 1, "name": "Acorn", "icon": "🌰", "description": "Freshly fallen woodland acorn. The basic currency and seed of the hollow.", "sell_value": 4},
+    {"tier": 2, "name": "Pinecone", "icon": "🍍", "description": "Crisp evergreen pinecone. Twice as sturdy as a simple acorn.", "sell_value": 16},
+    {"tier": 3, "name": "Berry Basket", "icon": "🍓", "description": "Sweet wild forest berries. Critters love trading for this harvest.", "sell_value": 36},
+    {"tier": 4, "name": "Honeycomb", "icon": "🍯", "description": "Rich golden comb from forest bees. Highly prized at the woodland market.", "sell_value": 64},
+    {"tier": 5, "name": "Treasure Chest", "icon": "🧺", "description": "Buried hollow stash filled with polished forest trinkets and coins.", "sell_value": 100},
+    {"tier": 6, "name": "Golden Acorn", "icon": "✨", "description": "Legendary woodland treasure! Radiates warm autumn energy. Tap to collect a massive harvest!", "sell_value": 144}
+  ],
+  "source": "scripts/autoload/GameState.gd lines 33-43 (TIER_NAMES, TIER_ICONS, TIER_DESCRIPTIONS); scripts/data/economy.json lines 14-22 (sell_value)"
+}

@@ -1,0 +1,25 @@
+{
+  "achievements": [
+    {"id": "first_merge", "name": "First Steps", "description": "Complete your first merge", "tier": 1, "reward": {"type": "coins", "amount": 50}, "target": 1, "stat": "merges_total"},
+    {"id": "merge_master_10", "name": "Merge Apprentice", "description": "Perform 10 merges", "tier": 2, "reward": {"type": "coins", "amount": 100}, "target": 10, "stat": "merges_total"},
+    {"id": "merge_master_100", "name": "Merge Master", "description": "Perform 100 merges", "tier": 3, "reward": {"type": "decoration", "index": 0, "count": 1}, "target": 100, "stat": "merges_total"},
+    {"id": "merge_master_1000", "name": "Merge Legend", "description": "Perform 1,000 merges", "tier": 4, "reward": {"type": "decoration", "index": 1, "count": 1}, "target": 1000, "stat": "merges_total"},
+    {"id": "golden_acorn_1", "name": "Golden Touch", "description": "Harvest your first Golden Acorn", "tier": 2, "reward": {"type": "coins", "amount": 200}, "target": 1, "stat": "golden_harvested"},
+    {"id": "golden_acorn_10", "name": "Midas Hollow", "description": "Harvest 10 Golden Acorns", "tier": 3, "reward": {"type": "decoration", "index": 5, "count": 1}, "target": 10, "stat": "golden_harvested"},
+    {"id": "decorator_1", "name": "Interior Designer", "description": "Place your first decoration", "tier": 1, "reward": {"type": "coins", "amount": 50}, "target": 1, "stat": "decorations_placed"},
+    {"id": "decorator_10", "name": "Village Architect", "description": "Place 10 decorations", "tier": 2, "reward": {"type": "coins", "amount": 300}, "target": 10, "stat": "decorations_placed"},
+    {"id": "decorator_50", "name": "Master Builder", "description": "Place 50 decorations", "tier": 3, "reward": {"type": "decoration", "index": 4, "count": 1}, "target": 50, "stat": "decorations_placed"},
+    {"id": "payback_1", "name": "Friendly Neighbor", "description": "Make your first payback visit", "tier": 1, "reward": {"type": "coins", "amount": 50}, "target": 1, "stat": "paybacks_done"},
+    {"id": "payback_30", "name": "Feud Veteran", "description": "Make 30 payback visits", "tier": 2, "reward": {"type": "coins", "amount": 500}, "target": 30, "stat": "paybacks_done"},
+    {"id": "streak_7", "name": "Weekly Wanderer", "description": "Maintain a 7-day login streak", "tier": 2, "reward": {"type": "streak_freeze", "count": 1}, "target": 7, "stat": "streak_count"},
+    {"id": "streak_30", "name": "Monthly Guardian", "description": "Maintain a 30-day login streak", "tier": 3, "reward": {"type": "decoration", "index": 2, "count": 1}, "target": 30, "stat": "streak_count"},
+    {"id": "combo_5", "name": "Combo Initiate", "description": "Reach a 5x merge combo", "tier": 2, "reward": {"type": "coins", "amount": 150}, "target": 5, "stat": "best_combo"},
+    {"id": "combo_15", "name": "Combo Virtuoso", "description": "Reach a 15x merge combo", "tier": 3, "reward": {"type": "coins", "amount": 500}, "target": 15, "stat": "best_combo"},
+    {"id": "rating_100", "name": "Respected Hollow", "description": "Reach 100 Village Rating", "tier": 2, "reward": {"type": "coins", "amount": 200}, "target": 100, "stat": "village_rating_peak"},
+    {"id": "rating_500", "name": "Renowned Village", "description": "Reach 500 Village Rating", "tier": 3, "reward": {"type": "decoration", "index": 3, "count": 1}, "target": 500, "stat": "village_rating_peak"},
+    {"id": "prestige_1", "name": "New Beginnings", "description": "Prestige for the first time", "tier": 3, "reward": {"type": "prestige_points", "amount": 5}, "target": 1, "stat": "prestige_level"},
+    {"id": "discover_all", "name": "Woodland Scholar", "description": "Discover all merge tiers", "tier": 4, "reward": {"type": "decoration", "index": 5, "count": 1}, "target": 6, "stat": "discovered_tiers_count"},
+    {"id": "season_champion", "name": "Season Champion", "description": "Finish a Feud Season in 1st place", "tier": 3, "reward": {"type": "coins", "amount": 1000}, "target": 1, "stat": "season_wins"}
+  ],
+  "source": "scripts/autoload/GameState.gd lines 176-197 (ACHIEVEMENT_DEFS); scripts/data/economy.json lines 63-84"
+}

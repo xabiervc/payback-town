@@ -1,0 +1,11 @@
+{
+  "decorations": [
+    {"name": "Acorn Pile", "cost": 15, "rating": 4, "unlock_rating": 0},
+    {"name": "Pinecone Fence", "cost": 40, "rating": 10, "unlock_rating": 0},
+    {"name": "Mud Puddle Trap", "cost": 70, "rating": 16, "unlock_rating": 10},
+    {"name": "Berry Bush", "cost": 120, "rating": 26, "unlock_rating": 20},
+    {"name": "Treehouse Lookout", "cost": 220, "rating": 45, "unlock_rating": 40},
+    {"name": "Golden Acorn Statue", "cost": 400, "rating": 80, "unlock_rating": 70}
+  ],
+  "source": "scripts/autoload/GameState.gd lines 45-52 (DECOR_DEFS); scripts/data/economy.json lines 23-30"
+}
