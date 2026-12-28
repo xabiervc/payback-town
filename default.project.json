@@ -1,0 +1,10 @@
+{
+	"name": "Payback Town",
+	"releases": {
+		"stable": {
+			"rojo": true,
+			"remote": "github.com/xabiervc/payback-town",
+			"ref": "main"
+		}
+	}
+}
