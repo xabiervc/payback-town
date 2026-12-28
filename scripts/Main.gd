@@ -51,6 +51,7 @@ func _ready() -> void:
 		add_child(test)
 		return
 
+	Tutorial.start_tutorial()
 	var backdrop := preload("res://scripts/TownBackdrop.gd").new()
 	add_child(backdrop)
 
@@ -154,6 +155,12 @@ func _build_tutorial_panel() -> PanelContainer:
 	title.add_theme_font_size_override("font_size", 20)
 	content.add_child(title)
 
+	# Interactive tutorial integration
+	var step_label := Label.new()
+	step_label.text = Tutorial.current_step
+	step_label.add_theme_font_size_override("font_size", 18)
+	content.add_child(step_label)
+
 	var instructions := Label.new()
 	instructions.text = _t("welcome.body")
 	instructions.autowrap_mode = TextServer.AUTOWRAP_WORD
@@ -162,7 +169,8 @@ func _build_tutorial_panel() -> PanelContainer:
 	var dismiss := Button.new()
 	dismiss.text = _t("welcome.dismiss")
 	dismiss.pressed.connect(func():
-		GameState.complete_tutorial()
+		GameState.tutorial_completed = true
+		Tutorial.finish_tutorial()
 		tutorial_panel.visible = false
 		_show_toast("Your hollow is ready. Start with the empty tiles.")
 	)

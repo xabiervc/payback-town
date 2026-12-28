@@ -23,6 +23,7 @@ SupabaseClient="*res://scripts/autoload/SupabaseClient.gd"
 SfxManager="*res://scripts/autoload/SfxManager.gd"
 I18n="*res://scripts/autoload/I18n.gd"
 TestBootstrap="*res://scripts/autoload/TestBootstrap.gd"
+Tutorial="*res://scripts/autoload/Tutorial.gd"
 
 [display]
 
