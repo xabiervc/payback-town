@@ -379,6 +379,109 @@ runSuite("Fuzz", function()
 end)
 
 -- ============================================
+-- Mutation Proofs (T5): critical boundary rules
+-- ============================================
+
+-- M1: Steal clamp — must never exceed 20 or drop below 1
+runSuite("Mutation: Steal Clamp", function()
+	-- Upper boundary: even with max roll and max rating, steal = 20
+	local stolen = Steal.compute(30, 99999, 1)
+	assertEqual(stolen, 20, "steal clamped exactly to 20, not above")
+	-- Lower boundary: even with min roll/min rating, steal >= 1
+	stolen = Steal.compute(1, 1, 0)
+	assertEqual(stolen, 1, "steal clamped exactly to 1, not below")
+	-- Just below clamp threshold: rating 200 * roll 30 = huge, still capped at 20
+	stolen = Steal.compute(30, 200, 1)
+	assertEqual(stolen, 20, "steal clamped to 20 even at threshold")
+	-- Just above clamp: rating 1, roll 1 = tiny, still floor at 1
+	stolen = Steal.compute(1, 1, 0)
+	assertEqual(stolen >= 1, true, "steal never below 1")
+end)
+
+-- M2: Merge tier rule — only matching tiers < MAX_TIER can merge
+runSuite("Mutation: Merge Tier Rule", function()
+	-- Matching tiers merge upward
+	assertEqual(Merge.merge(1, 1), 2, "tier 1+1→2")
+	assertEqual(Merge.merge(2, 2), 3, "tier 2+2→3")
+	assertEqual(Merge.merge(3, 3), 4, "tier 3+3→4")
+	assertEqual(Merge.merge(4, 4), 5, "tier 4+4→5")
+	assertEqual(Merge.merge(5, 5), 6, "tier 5+5→6 (max)")
+	-- Max tier cannot merge
+	assertEqual(Merge.merge(6, 6), nil, "tier 6+6 cannot merge (MAX_TIER)")
+	-- Non-matching tiers cannot merge
+	assertEqual(Merge.merge(1, 2), nil, "tier 1+2 cannot merge")
+	assertEqual(Merge.merge(2, 3), nil, "tier 2+3 cannot merge")
+	assertEqual(Merge.merge(3, 5), nil, "tier 3+5 cannot merge")
+	-- Empty tiles cannot merge
+	assertEqual(Merge.merge(0, 0), nil, "tier 0+0 cannot merge")
+	assertEqual(Merge.merge(0, 1), nil, "tier 0+1 cannot merge")
+	assertEqual(Merge.merge(1, 0), nil, "tier 1+0 cannot merge")
+end)
+
+-- M3: Offline cap — income caps at exactly capHours * rate
+runSuite("Mutation: Offline Cap", function()
+	local state = OfflineState.new(24) -- 24h cap
+	local rate = 5 * 0.05 -- 0.25 coins/hour
+
+	-- Below cap: income accumulates normally
+	local r1 = OfflineState.computeGained(state, 600, rate) -- 10h
+	assertEqual(math.floor(r1.coinsGained), 2, "10h income = floor(2.5) = 2")
+
+	-- At cap: income capped at 24h * rate = 6 coins
+	local r2 = OfflineState.computeGained(state, 1440, rate) -- 24h
+	assertEqual(math.floor(r2.coinsGained), 6, "24h income = floor(6) = 6 (at cap)")
+
+	-- Above cap: income still capped at 6 coins
+	local r3 = OfflineState.computeGained(state, 10000, rate) -- ~167h
+	assertEqual(math.floor(r3.coinsGained), 6, "167h income still capped at 6")
+	assertEqual(math.floor(r3.coinsGained) <= math.floor(24 * rate), true, "cap never exceeded")
+
+	-- Zero hours = zero income
+	local r4 = OfflineState.computeGained(state, 0, rate)
+	assertEqual(r4.coinsGained, 0, "0h income = 0")
+end)
+
+-- M4: Prestige multiplier — linear 1 + level * rate per level
+runSuite("Mutation: Prestige Multiplier", function()
+	local prestige = Prestige.new(1000, 0.15, 10)
+
+	-- Level 0: multiplier = 1.0
+	assertEqual(prestige:currentMultiplier(), 1.0, "level 0 multiplier = 1.0x")
+	assertEqual(prestige:multiplier(0), 1.0, "multiplier(0) = 1.0x")
+
+	-- Level 1: multiplier = 1.15
+	assertEqual(prestige:multiplier(1), 1.15, "level 1 multiplier = 1.15x")
+
+	-- Level 2: multiplier = 1.30
+	assertEqual(prestige:multiplier(2), 1.30, "level 2 multiplier = 1.30x")
+
+	-- Level 10 (max): multiplier = 1 + 10*0.15 = 2.5
+	assertEqual(prestige:multiplier(10), 2.50, "level 10 multiplier = 2.50x")
+
+	-- Cost scales linearly: base_cost * level
+	assertEqual(prestige:cost(1), 1000, "level 1 cost = 1000")
+	assertEqual(prestige:cost(2), 2000, "level 2 cost = 2000")
+	assertEqual(prestige:cost(10), 10000, "level 10 cost = 10000")
+end)
+
+-- M5: Grid boundary — spawn only into empty cells
+runSuite("Mutation: Grid Boundary", function()
+	local grid = Grid.new(5, 4)
+	-- Fill all cells
+	for i = 1, 20 do
+		assertEqual(grid:spawn(1, i), true, "spawn into cell " .. i)
+	end
+	-- Board full: every cell occupied
+	for i = 1, 20 do
+		assertEqual(grid:get(i), 1, "cell " .. i .. " occupied")
+	end
+	-- No more spawns possible
+	for i = 1, 20 do
+		assertEqual(grid:spawn(1, i), false, "cannot spawn into occupied cell " .. i)
+	end
+end)
+
+-- ============================================
 -- Final report
 -- ============================================
 if allPassed then

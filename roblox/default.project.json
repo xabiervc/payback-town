@@ -18,16 +18,16 @@
         },
         "Network": {
           "$className": "Folder"
-        },
-        "SaveSchema": {
-          "$className": "Folder"
         }
       }
     },
     "ServerScriptService": {
       "$className": "ServerScriptService",
       "Payback": {
-        "$className": "Folder"
+        "$className": "Folder",
+        "GameServer": {
+          "$className": "Folder"
+        }
       }
     },
     "StarterPlayer": {
@@ -37,7 +37,11 @@
       }
     },
     "StarterGui": {
-      "$className": "StarterGui"
+      "$className": "StarterGui",
+      "PaybackUI": {
+        "$className": "ScreenGui",
+        "IgnoreGuiInset": true
+      }
     }
   }
 }

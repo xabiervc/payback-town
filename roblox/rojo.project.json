@@ -1,0 +1,72 @@
+{
+  "$schema": "https://raw.githubusercontent.com/rojo-rbx/rojo/master/schemas/default.project.json.schema.json",
+  "name": "Payback Town",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "Payback": {
+        "$className": "Folder",
+        "GameLogic": {
+          "$className": "Folder",
+          "Grid.luau": {"$path": "ReplicatedStorage/Payback/GameLogic/Grid.luau"},
+          "Merge.luau": {"$path": "ReplicatedStorage/Payback/GameLogic/Merge.luau"},
+          "SellValue.luau": {"$path": "ReplicatedStorage/Payback/GameLogic/SellValue.luau"},
+          "Combo.luau": {"$path": "ReplicatedStorage/Payback/GameLogic/Combo.luau"},
+          "Steal.luau": {"$path": "ReplicatedStorage/Payback/GameLogic/Steal.luau"},
+          "VillageRating.luau": {"$path": "ReplicatedStorage/Payback/GameLogic/VillageRating.luau"},
+          "Prestige.luau": {"$path": "ReplicatedStorage/Payback/GameLogic/Prestige.luau"},
+          "Energy.luau": {"$path": "ReplicatedStorage/Payback/GameLogic/Energy.luau"},
+          "DecorationShop.luau": {"$path": "ReplicatedStorage/Payback/GameLogic/DecorationShop.luau"},
+          "OfflineIncome.luau": {"$path": "ReplicatedStorage/Payback/GameLogic/OfflineIncome.luau"},
+          "Streak.luau": {"$path": "ReplicatedStorage/Payback/GameLogic/Streak.luau"},
+          "Missions.luau": {"$path": "ReplicatedStorage/Payback/GameLogic/Missions.luau"},
+          "Achievements.luau": {"$path": "ReplicatedStorage/Payback/GameLogic/Achievements.luau"}
+        },
+        "I18n": {
+          "$className": "Folder",
+          "EN.luau": {"$path": "ReplicatedStorage/Payback/I18n/EN.luau"},
+          "ES.luau": {"$path": "ReplicatedStorage/Payback/I18n/ES.luau"}
+        },
+        "Config": {
+          "$className": "Folder",
+          "EconomyConfig.luau": {"$path": "ReplicatedStorage/Payback/Config/EconomyConfig.luau"}
+        },
+        "Network": {
+          "$className": "Folder",
+          "Remotes.luau": {"$path": "ReplicatedStorage/Payback/Network/Remotes.luau"}
+        },
+        "SaveSchema.luau": {"$path": "ReplicatedStorage/Payback/SaveSchema.luau"}
+      }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "Payback": {
+        "$className": "Folder",
+        "GameServer": {
+          "$className": "Folder",
+          "DataStoreManager.luau": {"$path": "ServerScriptService/Payback/GameServer/DataStoreManager.luau"},
+          "GameServer.luau": {"$path": "ServerScriptService/Payback/GameServer/GameServer.luau"},
+          "ServerInit.luau": {"$path": "ServerScriptService/Payback/GameServer/ServerInit.luau"}
+        }
+      }
+    },
+    "StarterGui": {
+      "$className": "StarterGui",
+      "PaybackUI": {
+        "$className": "Folder",
+        "UIBuilder.luau": {"$path": "StarterGui/PaybackUI/UIBuilder.luau"}
+      }
+    },
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "StarterPlayerScripts": {
+        "$className": "Folder",
+        "GameClient": {
+          "$className": "Folder",
+          "GameClient.luau": {"$path": "StarterPlayerScripts/GameClient/GameClient.luau"}
+        }
+      }
+    }
+  }
+}

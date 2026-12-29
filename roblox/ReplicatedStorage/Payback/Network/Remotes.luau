@@ -10,6 +10,10 @@ local Network = Payback:WaitForChild("Network")
 local Remotes = {}
 
 -- Create RemoteFunctions (client→server requests with response)
+Remotes.SpawnRequest = Instance.new("RemoteFunction")
+Remotes.SpawnRequest.Name = "SpawnRequest"
+Remotes.SpawnRequest.Parent = Network
+
 Remotes.MergeRequest = Instance.new("RemoteFunction")
 Remotes.MergeRequest.Name = "MergeRequest"
 Remotes.MergeRequest.Parent = Network
