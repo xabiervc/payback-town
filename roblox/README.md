@@ -6,7 +6,7 @@ A merge-2 village game with a daily asynchronous payback mechanic, ported from t
 
 ```
 roblox/
-├── default.project.json          # Rojo project manifest
+├── rojo.project.json          # Rojo project manifest
 ├── .editorconfig                 # Editor style settings
 ├── .gitignore                    # Git ignore rules
 ├── stylua.toml                   # StyLua formatting config
@@ -44,10 +44,10 @@ From `roblox/`:
 
 ```powershell
 # Build .rbmx place
-rojo.exe build default.project.json -o output/PaybackTown.rbmx
+rojo.exe build rojo.project.json -o output/PaybackTown.rbmx
 
 # Serve (live sync to Studio)
-rojo.exe serve default.project.json
+rojo.exe serve rojo.project.json
 ```
 
 ### Format code

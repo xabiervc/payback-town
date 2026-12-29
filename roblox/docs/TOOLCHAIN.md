@@ -4,7 +4,7 @@
 
 | Tool | Version | Source | Purpose |
 |------|---------|--------|---------|
-| Rojo | 7.8.1 | WinGet package `Rojo.Rojo` | Build `.rbmx` place from Luau source via `default.project.json` |
+| Rojo | 7.8.1 | WinGet package `Rojo.Rojo` | Build `.rbmx` place from Luau source via `rojo.project.json` |
 | StyLua | 2.7.0 | WinGet package `JohnnyMorganz.StyLua` | Luau code formatter |
 | Lune | Available via WinGet `Lune.Lune` | WinGet package `Lune.Lune` | Luau type checker / linter (runtime + testing) |
 
@@ -24,7 +24,7 @@
 
 - **Formatter**: StyLua (config: `.stylua.toml` in `roblox/`)
 - **Type checker / linter**: Lune (config: `selene.toml` in `roblox/`, but Lune can replace Selene for most checks)
-- **Build**: Rojo (`default.project.json` → `.rbmx` place)
+- **Build**: Rojo (`rojo.project.json` → `.rbmx` place)
 - **Tests**: Lune for Luau unit tests in `roblox/tests/`
 - **Entry script**: `roblox/tests/run_all.ps1` (PowerShell) + `roblox/tests/run_all.sh` fallback
 
@@ -36,7 +36,7 @@ Selene can be installed via WinGet or via `cargo install selene` (requires Rust 
 
 ```powershell
 # From roblox/ directory
-./rojo.exe build default.project.json -o output/PaybackTown.rbmx
+./rojo.exe build rojo.project.json -o output/PaybackTown.rbmx
 ```
 
 ## Format command

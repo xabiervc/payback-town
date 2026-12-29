@@ -20,7 +20,7 @@ Roblox Studio / Luau port of the Payback Town merge-2 village game with daily as
 
 | ID | Task | Status | Evidence |
 |----|------|--------|----------|
-| 1.1 | roblox/ project scaffold | VERIFIED | default.project.json, folder layout, editor configs, README |
+| 1.1 | roblox/ project scaffold | VERIFIED | rojo.project.json, folder layout, editor configs, README |
 | 1.2 | Build place with Rojo | VERIFIED | `rojo build rojo.project.json --output output/PaybackTown.rbxlx` exits 0 |
 | 1.3 | tests/run_all wired to Lune | VERIFIED | `lune run tests/run_all.luau` exits 0 with all 21 suites PASS |
 | 1.4 | SaveSchema module created | VERIFIED | ReplicatedStorage/Payback/SaveSchema.luau with v1→v2 migration |

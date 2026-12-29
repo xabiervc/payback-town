@@ -16,7 +16,7 @@ Payback Town Roblox experience privately.
 From the `roblox/` directory:
 
 ```powershell
-rojo.exe build default.project.json -o output/PaybackTown.rbxlx
+rojo.exe build rojo.project.json -o output/PaybackTown.rbxlx
 ```
 
 This produces `output/PaybackTown.rbxlx`.
@@ -83,7 +83,7 @@ This produces `output/PaybackTown.rbxlx`.
 After making code changes:
 
 ```powershell
-rojo.exe build default.project.json -o output/PaybackTown.rbxlx
+rojo.exe build rojo.project.json -o output/PaybackTown.rbxlx
 ```
 
 Then re-publish the updated .rbxlx file to the existing private experience.
