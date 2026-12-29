@@ -9,7 +9,7 @@ type AchievementDef = {
 	name: string,
 	description: string,
 	tier: number,
-	reward: {type: string, amount: number},
+	reward: { type: string, amount: number },
 	target: number,
 	stat: string,
 }
@@ -21,11 +21,11 @@ type AchievementProgress = {
 }
 
 type AchievementsState = {
-	progress: {AchievementProgress},
-	unlocked: {string},
+	progress: { AchievementProgress },
+	unlocked: { string },
 }
 
-local function isUnlocked(unlocked: {string}, id: string): boolean
+local function isUnlocked(unlocked: { string }, id: string): boolean
 	for _, unlockedId in ipairs(unlocked) do
 		if unlockedId == id then
 			return true
@@ -35,7 +35,7 @@ local function isUnlocked(unlocked: {string}, id: string): boolean
 end
 
 Achievements = {
-	new = function(definitions: {AchievementDef}): AchievementsState
+	new = function(definitions: { AchievementDef }): AchievementsState
 		local progress = {}
 		for _, def in ipairs(definitions) do
 			table.insert(progress, { id = def.id, current = 0, claimed = false })
@@ -43,7 +43,11 @@ Achievements = {
 		return { progress = progress, unlocked = {} }
 	end,
 
-	updateProgress = function(state: AchievementsState, stat: string, value: number): AchievementsState
+	updateProgress = function(
+		state: AchievementsState,
+		stat: string,
+		value: number
+	): AchievementsState
 		for _, prog in ipairs(state.progress) do
 			if prog.id == stat then
 				prog.current = value
@@ -52,7 +56,10 @@ Achievements = {
 		return state
 	end,
 
-	checkUnlock = function(state: AchievementsState, def: AchievementDef): {unlocked: {string}, message: string}
+	checkUnlock = function(
+		state: AchievementsState,
+		def: AchievementDef
+	): { unlocked: { string }, message: string }
 		for _, prog in ipairs(state.progress) do
 			if prog.id == def.id then
 				if prog.current >= def.target then

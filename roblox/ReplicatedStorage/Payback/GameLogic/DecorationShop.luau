@@ -12,7 +12,7 @@ type DecorationDef = {
 }
 
 type DecorationShopState = {
-	owned: {number}, -- indices into DecorationDefs
+	owned: { number }, -- indices into DecorationDefs
 	totalRating: number,
 }
 
@@ -22,14 +22,18 @@ type DecorationResult = {
 	message: string,
 }
 
-function DecorationShop.new(definitions: {DecorationDef}): DecorationShopState
+function DecorationShop.new(definitions: { DecorationDef }): DecorationShopState
 	return {
 		owned = {},
 		totalRating = 0,
 	}
 end
 
-function DecorationShop.buy(defIndex: number, definitions: {DecorationDef}, state: DecorationShopState): DecorationResult
+function DecorationShop.buy(
+	defIndex: number,
+	definitions: { DecorationDef },
+	state: DecorationShopState
+): DecorationResult
 	local def = definitions[defIndex]
 	if not def then
 		return {

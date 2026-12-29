@@ -32,7 +32,9 @@ function OfflineState.computeGained(
 	local maxAccumulated = state.capHours * incomeRatePerHour
 	local potentialGained = timePassedTicks * incomeRatePerHour / 60 -- assuming ticks are in minutes
 	local actualGained = math.min(potentialGained, maxAccumulated - state.offlineAccumulated)
-	if actualGained < 0 then actualGained = 0 end
+	if actualGained < 0 then
+		actualGained = 0
+	end
 	local newAccumulated = state.offlineAccumulated + actualGained
 
 	return {

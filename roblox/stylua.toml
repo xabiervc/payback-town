@@ -1,7 +1,5 @@
 indent_width = 2
-indent_style = "Tabs"
-quote_style = "PreferDouble"
+indent_type = "Tabs"
+quote_style = "AutoPreferDouble"
 column_width = 100
-call_arg_parentheses = "Always"
-table_collapse = "All"
-safe_linebreaker = true
+no_call_parentheses = false

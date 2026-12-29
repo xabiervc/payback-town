@@ -16,7 +16,7 @@ type MissionProgress = {
 }
 
 type MissionsState = {
-	progress: {MissionProgress},
+	progress: { MissionProgress },
 }
 
 type MissionsResult = {
@@ -27,8 +27,8 @@ type MissionsResult = {
 
 local Missions = {}
 
-function Missions.new(definitions: {MissionDef}): MissionsState
-	local progress: {MissionProgress} = {}
+function Missions.new(definitions: { MissionDef }): MissionsState
+	local progress: { MissionProgress } = {}
 	for _, def in ipairs(definitions) do
 		table.insert(progress, {
 			id = def.id,

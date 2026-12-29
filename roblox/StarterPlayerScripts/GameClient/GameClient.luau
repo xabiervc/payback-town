@@ -21,7 +21,7 @@ local paybackGui = playerGui:WaitForChild("PaybackUI")
 local UIBuilder = require(paybackGui:WaitForChild("UIBuilder"))
 
 local currentLanguage = "EN"
-local function I18n(key: string, args: {unknown}?): string
+local function I18n(key: string, args: { unknown }?): string
 	local dict = if currentLanguage == "EN" then EN else ES
 	return dict:get(key, args)
 end
@@ -32,10 +32,11 @@ ui:setLanguage(currentLanguage)
 
 -- Client state
 local playerId = tostring(player.UserId)
-local pendingRequests: {number} = {} -- track request IDs for dedup
+local pendingRequests: { number } = {} -- track request IDs for dedup
 local requestCounter = 0
 
 -- Remote references
+local spawnRemote = NetworkFolder:WaitForChild("SpawnRequest")
 local mergeRemote = NetworkFolder:WaitForChild("MergeRequest")
 local buyDecorationRemote = NetworkFolder:WaitForChild("BuyDecorationRequest")
 local paybackRemote = NetworkFolder:WaitForChild("PaybackVisitRequest")
@@ -43,6 +44,7 @@ local dataUpdateRemote = NetworkFolder:WaitForChild("DataUpdate")
 
 -- UI references
 local cellButtons = ui.cellButtons
+local decoList = ui.decoList
 local energyLabel = ui.energyLabel
 local coinsLabel = ui.coinsLabel
 local ratingLabel = ui.ratingLabel
@@ -52,6 +54,9 @@ local mergeBtn = ui.mergeBtn
 local decorBtn = ui.decorBtn
 local rivalBtn = ui.rivalBtn
 local langBtn = ui.langBtn
+
+-- Track visible decorations
+local decorationLabels: { TextLabel } = {}
 
 -- Local state (mirror of server profile, updated via DataUpdate)
 local profile = {
@@ -76,9 +81,9 @@ local function showMessage(text: string, duration: number?)
 end
 
 local function updateHUD()
-	energyLabel.Text = I18n("energy", {profile.spawnEnergy, 5})
-	coinsLabel.Text = I18n("acorns", {profile.coins})
-	ratingLabel.Text = I18n("rating", {profile.villageRating})
+	energyLabel.Text = I18n("energy", { profile.spawnEnergy, 5 })
+	coinsLabel.Text = I18n("acorns", { profile.coins })
+	ratingLabel.Text = I18n("rating", { profile.villageRating })
 end
 
 local function updateBoard()
@@ -91,11 +96,17 @@ local function updateBoard()
 			btn.BackgroundTransparency = 0.3
 		else
 			local tierName = I18n("tier.acorn", {})
-			if tier == 2 then tierName = I18n("tier.pinecone", {})
-			elseif tier == 3 then tierName = I18n("tier.berry_basket", {})
-			elseif tier == 4 then tierName = I18n("tier.honeycomb", {})
-			elseif tier == 5 then tierName = I18n("tier.treasure_chest", {})
-			elseif tier == 6 then tierName = I18n("tier.golden_acorn", {}) end
+			if tier == 2 then
+				tierName = I18n("tier.pinecone", {})
+			elseif tier == 3 then
+				tierName = I18n("tier.berry_basket", {})
+			elseif tier == 4 then
+				tierName = I18n("tier.honeycomb", {})
+			elseif tier == 5 then
+				tierName = I18n("tier.treasure_chest", {})
+			elseif tier == 6 then
+				tierName = I18n("tier.golden_acorn", {})
+			end
 			btn.Text = tierName
 			btn.BackgroundColor3 = Color3.fromRGB(178, 225, 166)
 			btn.BackgroundTransparency = 0
@@ -117,29 +128,55 @@ dataUpdateRemote.OnClientEvent:Connect(function(update: {})
 		profile = update.profile
 		updateHUD()
 		updateBoard()
-		showMessage(I18n("action.collect_ready", {I18n("tier.acorn")}))
+		showMessage(I18n("action.collect_ready", { I18n("tier.acorn") }))
 	elseif update.type == "merge" then
 		profile = update.profile
 		updateHUD()
 		updateBoard()
-		local rewardText = I18n("ui.merge_reward", {update.reward})
+		local rewardText = I18n("ui.merge_reward", { update.reward })
 		local tierName = I18n("tier.acorn", {})
-		if update.newTier == 2 then tierName = I18n("tier.pinecone", {})
-		elseif update.newTier == 3 then tierName = I18n("tier.berry_basket", {})
-		elseif update.newTier == 4 then tierName = I18n("tier.honeycomb", {})
-		elseif update.newTier == 5 then tierName = I18n("tier.treasure_chest", {})
-		elseif update.newTier == 6 then tierName = I18n("tier.golden_acorn", {}) end
-		showMessage(I18n("action.merge_complete", {tierName, update.reward, ""}), 3)
+		if update.newTier == 2 then
+			tierName = I18n("tier.pinecone", {})
+		elseif update.newTier == 3 then
+			tierName = I18n("tier.berry_basket", {})
+		elseif update.newTier == 4 then
+			tierName = I18n("tier.honeycomb", {})
+		elseif update.newTier == 5 then
+			tierName = I18n("tier.treasure_chest", {})
+		elseif update.newTier == 6 then
+			tierName = I18n("tier.golden_acorn", {})
+		end
+		showMessage(I18n("action.merge_complete", { tierName, update.reward, "" }), 3)
 	elseif update.type == "decoration_bought" then
 		profile = update.profile
 		updateHUD()
 		updateBoard()
-		showMessage(string.format("%s (%d acorns) - %s", update.name, update.cost, I18n("toast.decoration_placed", {update.name})), 4)
+		-- Add visible decoration to the hollow panel
+		local decoLabel = Instance.new("TextLabel")
+		decoLabel.Size = UDim2.new(0, 100, 0, 24)
+		decoLabel.Position = UDim2.new(0, #decorationLabels * 105 + 4, 0, 6)
+		decoLabel.BackgroundColor3 = Color3.fromRGB(178, 225, 166)
+		decoLabel.BackgroundTransparency = 0.3
+		decoLabel.Text = I18n("owned", { update.name, update.cost, 1 })
+		decoLabel.TextColor3 = Color3.fromRGB(0, 0, 0)
+		decoLabel.TextScaled = true
+		decoLabel.Font = Enum.Font.Gotham
+		decoLabel.Parent = decoList
+		table.insert(decorationLabels, decoLabel)
+		showMessage(
+			string.format(
+				"%s (%d acorns) - %s",
+				update.name,
+				update.cost,
+				I18n("toast.decoration_placed", { update.name })
+			),
+			4
+		)
 	elseif update.type == "payback_visit" then
 		profile = update.profile
 		updateHUD()
 		updateBoard()
-		showMessage(I18n("incoming.pending", {update.rivalName, update.stolen}), 5)
+		showMessage(I18n("incoming.pending", { update.rivalName, update.stolen }), 5)
 	end
 end)
 
@@ -167,10 +204,9 @@ local function onForageClicked()
 		return
 	end
 
-	-- Send request to server via remote
+	-- Send spawn request to server via SpawnRequest remote
 	requestCounter += 1
-	local reqId = requestCounter
-	mergeRemote:InvokeServer(targetCell, targetCell) -- cellA=cellB means spawn
+	spawnRemote:InvokeServer(targetCell)
 end
 
 local function onMergeClicked()
@@ -213,11 +249,11 @@ local function onLanguageClicked()
 	currentLanguage = if currentLanguage == "EN" then "ES" else "EN"
 	ui:setLanguage(currentLanguage)
 	-- Refresh all text
-	energyLabel.Text = I18n("energy", {profile.spawnEnergy, 5})
-	coinsLabel.Text = I18n("acorns", {profile.coins})
-	ratingLabel.Text = I18n("rating", {profile.villageRating})
+	energyLabel.Text = I18n("energy", { profile.spawnEnergy, 5 })
+	coinsLabel.Text = I18n("acorns", { profile.coins })
+	ratingLabel.Text = I18n("rating", { profile.villageRating })
 	forageBtn.Text = I18n("forage")
-	mergeBtn.Text = I18n("action.merge_complete", {"", 0})
+	mergeBtn.Text = I18n("action.merge_complete", { "", 0 })
 	decorBtn.Text = I18n("tab.my_hollow")
 	rivalBtn.Text = I18n("choose.rival")
 	langBtn.Text = if currentLanguage == "EN" then "EN/ES" else "EN/ES"

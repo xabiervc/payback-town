@@ -15,7 +15,8 @@ local Grid = require(PaybackFolder:WaitForChild("GameLogic"):WaitForChild("Grid"
 local Merge = require(PaybackFolder:WaitForChild("GameLogic"):WaitForChild("Merge"))
 local SellValue = require(PaybackFolder:WaitForChild("GameLogic"):WaitForChild("SellValue"))
 local VillageRating = require(PaybackFolder:WaitForChild("GameLogic"):WaitForChild("VillageRating"))
-local DecorationShop = require(PaybackFolder:WaitForChild("GameLogic"):WaitForChild("DecorationShop"))
+local DecorationShop =
+	require(PaybackFolder:WaitForChild("GameLogic"):WaitForChild("DecorationShop"))
 
 local GameServer = {}
 GameServer.__index = GameServer
@@ -214,7 +215,9 @@ function GameServer:handleBuyDecoration(player: Player, defIndex: number)
 	end
 
 	-- Get decoration definitions from EconomyConfig
-	local EconomyConfig = require(ReplicatedStorage:WaitForChild("Payback"):WaitForChild("Config"):WaitForChild("EconomyConfig"))
+	local EconomyConfig = require(
+		ReplicatedStorage:WaitForChild("Payback"):WaitForChild("Config"):WaitForChild("EconomyConfig")
+	)
 	local defs = EconomyConfig.decorations
 
 	local def = defs[defIndex]
@@ -224,7 +227,10 @@ function GameServer:handleBuyDecoration(player: Player, defIndex: number)
 
 	-- Validate: rating unlock
 	if profile.villageRating < def.unlockRating then
-		return { success = false, message = string.format("Locked until Village Rating %d", def.unlockRating) }
+		return {
+			success = false,
+			message = string.format("Locked until Village Rating %d", def.unlockRating),
+		}
 	end
 
 	-- Validate: affordability
@@ -277,7 +283,9 @@ function GameServer:handlePaybackVisit(player: Player, rivalId: string)
 	end
 
 	-- EconomyConfig for rival data and steal formula
-	local EconomyConfig = require(ReplicatedStorage:WaitForChild("Payback"):WaitForChild("Config"):WaitForChild("EconomyConfig"))
+	local EconomyConfig = require(
+		ReplicatedStorage:WaitForChild("Payback"):WaitForChild("Config"):WaitForChild("EconomyConfig")
+	)
 	local rivals = EconomyConfig.rivals
 
 	local rival = nil

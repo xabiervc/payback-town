@@ -13,7 +13,7 @@ local ES = require(PaybackFolder:WaitForChild("I18n"):WaitForChild("ES"))
 local UIBuilder = {}
 
 local currentLanguage = "EN"
-local function I18n(key: string, args: {unknown}?): string
+local function I18n(key: string, args: { unknown }?): string
 	local dict = if currentLanguage == "EN" then EN else ES
 	return dict:get(key, args)
 end
@@ -33,7 +33,14 @@ local function createFrame(parent: Instance, size: UDim2, position: UDim2, bgCol
 	return frame
 end
 
-local function createTextLabel(parent: Instance, size: UDim2, position: UDim2, text: string, bgColor: Color3?, textColor: Color3?): TextLabel
+local function createTextLabel(
+	parent: Instance,
+	size: UDim2,
+	position: UDim2,
+	text: string,
+	bgColor: Color3?,
+	textColor: Color3?
+): TextLabel
 	local label = Instance.new("TextLabel")
 	label.Size = size
 	label.Position = position
@@ -47,7 +54,14 @@ local function createTextLabel(parent: Instance, size: UDim2, position: UDim2, t
 	return label
 end
 
-local function createButton(parent: Instance, size: UDim2, position: UDim2, text: string, bgColor: Color3?, textColor: Color3?): TextButton
+local function createButton(
+	parent: Instance,
+	size: UDim2,
+	position: UDim2,
+	text: string,
+	bgColor: Color3?,
+	textColor: Color3?
+): TextButton
 	local button = Instance.new("TextButton")
 	button.Size = size
 	button.Position = position
@@ -60,7 +74,12 @@ local function createButton(parent: Instance, size: UDim2, position: UDim2, text
 	return button
 end
 
-local function createImageLabel(parent: Instance, size: UDim2, position: UDim2, image: string): ImageLabel
+local function createImageLabel(
+	parent: Instance,
+	size: UDim2,
+	position: UDim2,
+	image: string
+): ImageLabel
 	local label = Instance.new("ImageLabel")
 	label.Size = size
 	label.Position = position
@@ -72,14 +91,31 @@ end
 
 function UIBuilder.build(playerGui: ScreenGui)
 	-- Main container - fills screen
-	local container = createFrame(playerGui, UDim2.new(1, 0, 1, 0), UDim2.new(0, 0, 0, 0), Color3.fromRGB(34, 139, 34))
+	local container = createFrame(
+		playerGui,
+		UDim2.new(1, 0, 1, 0),
+		UDim2.new(0, 0, 0, 0),
+		Color3.fromRGB(34, 139, 34)
+	)
 	container.Name = "MainContainer"
 
 	-- Merge board area (top portion)
-	local boardContainer = createFrame(container, UDim2.new(0, 448, 0, 448), UDim2.new(0.5, -224, 0, 40), Color3.fromRGB(178, 225, 166))
+	local boardContainer = createFrame(
+		container,
+		UDim2.new(0, 448, 0, 448),
+		UDim2.new(0.5, -224, 0, 40),
+		Color3.fromRGB(178, 225, 166)
+	)
 	boardContainer.Name = "BoardContainer"
 
-	local boardTitle = createTextLabel(boardContainer, UDim2.new(0, 400, 0, 40), UDim2.new(0, 24, 0, 0), I18n("tab.my_hollow"), Color3.fromRGB(178, 225, 166), Color3.fromRGB(0, 0, 0))
+	local boardTitle = createTextLabel(
+		boardContainer,
+		UDim2.new(0, 400, 0, 40),
+		UDim2.new(0, 24, 0, 0),
+		I18n("tab.my_hollow"),
+		Color3.fromRGB(178, 225, 166),
+		Color3.fromRGB(0, 0, 0)
+	)
 
 	-- Grid of 20 tiles (5 rows x 4 cols)
 	local gridLayout = Instance.new("UIGridLayout")
@@ -93,7 +129,7 @@ function UIBuilder.build(playerGui: ScreenGui)
 	gridLayout.Parent = boardContainer
 
 	-- Create 20 cell buttons
-	local cellButtons: {TextButton} = {}
+	local cellButtons: { TextButton } = {}
 	for i = 1, 20 do
 		local cellBtn = Instance.new("TextButton")
 		cellBtn.Name = "Cell" .. i
@@ -105,47 +141,149 @@ function UIBuilder.build(playerGui: ScreenGui)
 		table.insert(cellButtons, cellBtn)
 	end
 
+	-- Decorations owned panel (left side, below board)
+	local decoContainer = createFrame(
+		container,
+		UDim2.new(0, 448, 0, 120),
+		UDim2.new(0.5, -224, 0, 508),
+		Color3.fromRGB(220, 200, 180)
+	)
+	decoContainer.Name = "DecorationContainer"
+
+	local decoTitle = createTextLabel(
+		decoContainer,
+		UDim2.new(0, 400, 0, 24),
+		UDim2.new(0, 12, 0, 6),
+		I18n("tab.my_hollow"),
+		Color3.fromRGB(220, 200, 180),
+		Color3.fromRGB(0, 0, 0)
+	)
+	decoTitle.Name = "DecorationTitle"
+
+	local decoList = createFrame(
+		decoContainer,
+		UDim2.new(0, 424, 0, 80),
+		UDim2.new(0, 12, 0, 34),
+		Color3.fromRGB(255, 255, 255)
+	)
+	decoList.Name = "DecorationList"
+	decoList.BackgroundTransparency = 0.5
+
 	-- HUD area (right side)
-	local hudContainer = createFrame(container, UDim2.new(0, 240, 0, 448), UDim2.new(0.5, 224 + 48, 0, 40), Color3.fromRGB(178, 225, 166))
+	local hudContainer = createFrame(
+		container,
+		UDim2.new(0, 240, 0, 448),
+		UDim2.new(0.5, 224 + 48, 0, 40),
+		Color3.fromRGB(178, 225, 166)
+	)
 	hudContainer.Name = "HUDContainer"
 
-	local energyLabel = createTextLabel(hudContainer, UDim2.new(0, 200, 0, 32), UDim2.new(0, 20, 0, 20), I18n("energy", {5, 5}), Color3.fromRGB(178, 225, 166), Color3.fromRGB(0, 0, 0))
+	local energyLabel = createTextLabel(
+		hudContainer,
+		UDim2.new(0, 200, 0, 32),
+		UDim2.new(0, 20, 0, 20),
+		I18n("energy", { 5, 5 }),
+		Color3.fromRGB(178, 225, 166),
+		Color3.fromRGB(0, 0, 0)
+	)
 	energyLabel.Name = "EnergyLabel"
 
-	local coinsLabel = createTextLabel(hudContainer, UDim2.new(0, 200, 0, 32), UDim2.new(0, 20, 0, 60), I18n("acorns", {0}), Color3.fromRGB(178, 225, 166), Color3.fromRGB(0, 0, 0))
+	local coinsLabel = createTextLabel(
+		hudContainer,
+		UDim2.new(0, 200, 0, 32),
+		UDim2.new(0, 20, 0, 60),
+		I18n("acorns", { 0 }),
+		Color3.fromRGB(178, 225, 166),
+		Color3.fromRGB(0, 0, 0)
+	)
 	coinsLabel.Name = "CoinsLabel"
 
-	local ratingLabel = createTextLabel(hudContainer, UDim2.new(0, 200, 0, 32), UDim2.new(0, 20, 0, 100), I18n("rating", {0}), Color3.fromRGB(178, 225, 166), Color3.fromRGB(0, 0, 0))
+	local ratingLabel = createTextLabel(
+		hudContainer,
+		UDim2.new(0, 200, 0, 32),
+		UDim2.new(0, 20, 0, 100),
+		I18n("rating", { 0 }),
+		Color3.fromRGB(178, 225, 166),
+		Color3.fromRGB(0, 0, 0)
+	)
 	ratingLabel.Name = "RatingLabel"
 
 	-- Bottom area - action buttons
-	local buttonContainer = createFrame(container, UDim2.new(1, 0, 0, 160), UDim2.new(0, 0, 1, -160), Color3.fromRGB(220, 200, 180))
+	local buttonContainer = createFrame(
+		container,
+		UDim2.new(1, 0, 0, 160),
+		UDim2.new(0, 0, 1, -160),
+		Color3.fromRGB(220, 200, 180)
+	)
 	buttonContainer.Name = "ButtonContainer"
 
-	local forageBtn = createButton(buttonContainer, UDim2.new(0.25, -10, 0, 48), UDim2.new(0.05, 0, 0, 20), I18n("forage"), Color3.fromRGB(144, 224, 144), Color3.fromRGB(0, 0, 0))
+	local forageBtn = createButton(
+		buttonContainer,
+		UDim2.new(0.25, -10, 0, 48),
+		UDim2.new(0.05, 0, 0, 20),
+		I18n("forage"),
+		Color3.fromRGB(144, 224, 144),
+		Color3.fromRGB(0, 0, 0)
+	)
 	forageBtn.Name = "ForageButton"
 
-	local mergeBtn = createButton(buttonContainer, UDim2.new(0.25, -10, 0, 48), UDim2.new(0.333, 0, 0, 20), I18n("action.merge_complete", {"", 0}), Color3.fromRGB(144, 224, 144), Color3.fromRGB(0, 0, 0))
+	local mergeBtn = createButton(
+		buttonContainer,
+		UDim2.new(0.25, -10, 0, 48),
+		UDim2.new(0.333, 0, 0, 20),
+		I18n("action.merge_complete", { "", 0 }),
+		Color3.fromRGB(144, 224, 144),
+		Color3.fromRGB(0, 0, 0)
+	)
 	mergeBtn.Name = "MergeButton"
 
-	local decorBtn = createButton(buttonContainer, UDim2.new(0.25, -10, 0, 48), UDim2.new(0.616, 0, 0, 20), I18n("tab.my_hollow"), Color3.fromRGB(144, 224, 144), Color3.fromRGB(0, 0, 0))
+	local decorBtn = createButton(
+		buttonContainer,
+		UDim2.new(0.25, -10, 0, 48),
+		UDim2.new(0.616, 0, 0, 20),
+		I18n("tab.my_hollow"),
+		Color3.fromRGB(144, 224, 144),
+		Color3.fromRGB(0, 0, 0)
+	)
 	decorBtn.Name = "DecorationButton"
 
-	local rivalBtn = createButton(buttonContainer, UDim2.new(0.25, -10, 0, 48), UDim2.new(0.899, 0, 0, 20), I18n("choose.rival"), Color3.fromRGB(144, 224, 144), Color3.fromRGB(0, 0, 0))
+	local rivalBtn = createButton(
+		buttonContainer,
+		UDim2.new(0.25, -10, 0, 48),
+		UDim2.new(0.899, 0, 0, 20),
+		I18n("choose.rival"),
+		Color3.fromRGB(144, 224, 144),
+		Color3.fromRGB(0, 0, 0)
+	)
 	rivalBtn.Name = "RivalButton"
 
 	-- Message/feedback area
-	local messageLabel = createTextLabel(container, UDim2.new(1, -40, 0, 40), UDim2.new(0, 20, 1, -180), "", Color3.fromRGB(34, 139, 34), Color3.fromRGB(255, 255, 255))
+	local messageLabel = createTextLabel(
+		container,
+		UDim2.new(1, -40, 0, 40),
+		UDim2.new(0, 20, 1, -180),
+		"",
+		Color3.fromRGB(34, 139, 34),
+		Color3.fromRGB(255, 255, 255)
+	)
 	messageLabel.Name = "MessageLabel"
 	messageLabel.TextWrapped = true
 
 	-- Language toggle (bottom right)
-	local langBtn = createButton(container, UDim2.new(0, 100, 0, 32), UDim2.new(1, -110, 0, 20), "EN/ES", Color3.fromRGB(144, 224, 144), Color3.fromRGB(0, 0, 0))
+	local langBtn = createButton(
+		container,
+		UDim2.new(0, 100, 0, 32),
+		UDim2.new(1, -110, 0, 20),
+		"EN/ES",
+		Color3.fromRGB(144, 224, 144),
+		Color3.fromRGB(0, 0, 0)
+	)
 	langBtn.Name = "LanguageButton"
 
 	return {
 		container = container,
 		cellButtons = cellButtons,
+		decoList = decoList,
 		energyLabel = energyLabel,
 		coinsLabel = coinsLabel,
 		ratingLabel = ratingLabel,
