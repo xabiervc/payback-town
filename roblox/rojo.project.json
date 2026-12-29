@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/rojo-rbx/rojo/master/schemas/default.project.json.schema.json",
+  "$schema": "https://raw.githubusercontent.com/rojo-rbx/rojo/7.x/rojo-schema.json",
   "name": "Payback Town",
   "tree": {
     "$className": "DataModel",

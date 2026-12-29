@@ -29,18 +29,18 @@ type ProfileData = {
 	version: number,
 	playerId: string,
 	coins: number,
-	grid: {number},
+	grid: { number },
 	spawnEnergy: number,
-	decorationsOwned: {number},
-	discoveredTiers: {boolean},
-	petsOwned: {string},
+	decorationsOwned: { number },
+	discoveredTiers: { boolean },
+	petsOwned: { string },
 	activePetId: string,
 	prestigeLevel: number,
 	feudScore: number,
 	streakCount: number,
 	lastLoginDate: string,
-	actionQueue: {{id: string, type: string, payload: any, ts: number}},
-	processedActionIds: {string},
+	actionQueue: { { id: string, type: string, payload: any, ts: number } },
+	processedActionIds: { string },
 	villageName: string,
 }
 
@@ -169,21 +169,41 @@ function SaveSchema.migrateV1ToV2(v1: any): ProfileData
 	local v2 = SaveSchema.defaultProfile(v1.player_id or "")
 
 	-- Preserve all fields that exist in v1
-	if type(v1.coins) == "number" then v2.coins = v1.coins end
-	if type(v1.grid) == "table" then v2.grid = v1.grid end
-	if type(v1.spawnEnergy) == "number" then v2.spawnEnergy = v1.spawnEnergy end
-	if type(v1.decorationsOwned) == "table" then v2.decorationsOwned = v1.decorationsOwned end
-	if type(v1.discoveredTiers) == "table" then v2.discoveredTiers = v1.discoveredTiers end
-	if type(v1.streakCount) == "number" then v2.streakCount = v1.streakCount end
-	if type(v1.lastLoginDate) == "string" then v2.lastLoginDate = v1.lastLoginDate end
-	if type(v1.feudScore) == "number" then v2.feudScore = v1.feudScore end
-	if type(v1.prestigeLevel) == "number" then v2.prestigeLevel = v1.prestigeLevel end
-	if type(v1.villageName) == "string" then v2.villageName = v1.villageName end
+	if type(v1.coins) == "number" then
+		v2.coins = v1.coins
+	end
+	if type(v1.grid) == "table" then
+		v2.grid = v1.grid
+	end
+	if type(v1.spawnEnergy) == "number" then
+		v2.spawnEnergy = v1.spawnEnergy
+	end
+	if type(v1.decorationsOwned) == "table" then
+		v2.decorationsOwned = v1.decorationsOwned
+	end
+	if type(v1.discoveredTiers) == "table" then
+		v2.discoveredTiers = v1.discoveredTiers
+	end
+	if type(v1.streakCount) == "number" then
+		v2.streakCount = v1.streakCount
+	end
+	if type(v1.lastLoginDate) == "string" then
+		v2.lastLoginDate = v1.lastLoginDate
+	end
+	if type(v1.feudScore) == "number" then
+		v2.feudScore = v1.feudScore
+	end
+	if type(v1.prestigeLevel) == "number" then
+		v2.prestigeLevel = v1.prestigeLevel
+	end
+	if type(v1.villageName) == "string" then
+		v2.villageName = v1.villageName
+	end
 
 	-- v2-specific fields that v1 didn't have (use defaults from defaultProfile)
 	v2.version = 2
-	v2.petsOwned = {}        -- v1 had no pets
-	v2.activePetId = ""      -- v1 had no active pet
+	v2.petsOwned = {} -- v1 had no pets
+	v2.activePetId = "" -- v1 had no active pet
 	v2.processedActionIds = {} -- v1 had no action queue dedup
 
 	return v2
