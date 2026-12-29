@@ -1,6 +1,8 @@
 --!strict
 -- Payback Town test runner (Lune)
 -- Prints "SUITE <name> PASS|FAIL exit=<n>" per suite and exits non-zero on any failure.
+-- Suite files under roblox/tests/suites/ serve as documentation/reference.
+-- All test logic runs inline here so Lune module resolution works reliably.
 
 local allPassed = true
 
@@ -24,6 +26,9 @@ local function assertEqual(actual: unknown, expected: unknown, message: string?)
 	end
 end
 
+-- ============================================
+-- Modules
+-- ============================================
 local Grid = require("../ReplicatedStorage/Payback/GameLogic/Grid")
 local Merge = require("../ReplicatedStorage/Payback/GameLogic/Merge")
 local SellValue = require("../ReplicatedStorage/Payback/GameLogic/SellValue")
@@ -33,7 +38,7 @@ local VillageRating = require("../ReplicatedStorage/Payback/GameLogic/VillageRat
 local Prestige = require("../ReplicatedStorage/Payback/GameLogic/Prestige")
 local Energy = require("../ReplicatedStorage/Payback/GameLogic/Energy")
 local DecorationShop = require("../ReplicatedStorage/Payback/GameLogic/DecorationShop")
-local OfflineIncome = require("../ReplicatedStorage/Payback/GameLogic/OfflineIncome")
+local OfflineState = require("../ReplicatedStorage/Payback/GameLogic/OfflineIncome")
 local Streak = require("../ReplicatedStorage/Payback/GameLogic/Streak")
 local Missions = require("../ReplicatedStorage/Payback/GameLogic/Missions")
 local Achievements = require("../ReplicatedStorage/Payback/GameLogic/Achievements")
@@ -170,17 +175,14 @@ runSuite("DecorationShop", function()
 	}
 	local state = { owned = {}, totalRating = 0 }
 
-	-- Can't afford
 	local result = DecorationShop.buy(1, defs, state)
 	assertEqual(result.success, false, "should not afford with 0 rating")
 
-	-- Simulate affordable state
 	local affordable = { owned = {}, totalRating = 150 }
 	local result2 = DecorationShop.buy(1, defs, affordable)
 	assertEqual(result2.success, true, "should buy at rating 150")
 	assertEqual(#result2.newState.owned, 1, "decoration added to owned")
 
-	-- Locked decoration (rating < unlockRating even though cost is low)
 	local locked = { owned = {}, totalRating = 150 }
 	local result3 = DecorationShop.buy(2, defs, locked)
 	assertEqual(result3.success, false, "should not buy locked decoration")
@@ -191,33 +193,19 @@ end)
 -- Suite 10: I18n EN/ES key parity
 -- ============================================
 runSuite("I18n", function()
-	-- Check EN has key
-	local enVal = EN:get("app.title")
-	assertEqual(enVal, "Payback Town", "EN app.title")
-
-	local esVal = ES:get("app.title")
-	assertEqual(esVal, "Payback Town", "ES app.title")
-
-	-- Missing key returns key itself with warning
-	local missing = EN:get("nonexistent.key")
-	assertEqual(missing, "nonexistent.key", "missing key returns key itself")
-
-	-- Format substitution
+	assertEqual(EN:get("app.title"), "Payback Town", "EN app.title")
+	assertEqual(ES:get("app.title"), "Payback Town", "ES app.title")
+	assertEqual(EN:get("nonexistent.key"), "nonexistent.key", "missing key returns key itself")
 	local formatted = EN:get("energy", { 3, 5 })
 	assertEqual(string.find(formatted, "3") ~= nil, true, "energy formatted with args")
 
-	-- Count keys (should match between EN and ES)
 	local enCount = 0
 	for k in pairs(EN) do
-		if type(k) == "string" then
-			enCount += 1
-		end
+		if type(k) == "string" then enCount += 1 end
 	end
 	local esCount = 0
 	for k in pairs(ES) do
-		if type(k) == "string" then
-			esCount += 1
-		end
+		if type(k) == "string" then esCount += 1 end
 	end
 	assertEqual(enCount, esCount, "EN and ES key count parity")
 end)
@@ -239,10 +227,162 @@ runSuite("Config", function()
 end)
 
 -- ============================================
+-- Suite 12: OfflineIncome
+-- ============================================
+runSuite("OfflineIncome", function()
+	local state = OfflineState.new(24) -- 24h cap, the module returns OfflineState table
+	local incomeRatePerHour = 5 * 0.05 -- rating 5, 5% multiplier
+
+	-- 0 minutes offline
+	local result1 = OfflineState.computeGained(state, 0, incomeRatePerHour)
+	assertEqual(result1.coinsGained, 0, "no coins for 0 minutes offline")
+
+	-- 120 minutes = 2 hours offline
+	local result2 = OfflineState.computeGained(state, 120, incomeRatePerHour)
+	-- potentialGained = 120 * 0.25 / 60 = 0.5 coins, actualGained = min(0.5, 6 - 0) = 0.5, coinsGained = floor(0.5) = 0
+	-- Actually with rate 0.25/hour: 120 min = 2h, potential = 2 * 0.25 = 0.5 coins
+	assertEqual(math.floor(result2.coinsGained), 0, "2 hours offline income at rating 5/5%")
+
+	-- 10000 minutes = ~167 hours, capped at 24h = 6 coins max
+	local result3 = OfflineState.computeGained(state, 10000, incomeRatePerHour)
+	-- actualGained = min(10000 * 0.25 / 60, 6 - 0) = min(41.67, 6) = 6, coinsGained = floor(6) = 6
+	assertEqual(result3.coinsGained >= 5, true, "capped at 24h max income")
+	assertEqual(result3.coinsGained <= 6, true, "within 24h cap")
+end)
+
+-- ============================================
+-- Suite 13: Streak
+-- ============================================
+runSuite("Streak", function()
+	local streak = Streak.new()
+	local result = Streak.updateDay(streak, 1)
+	assertEqual(result.streakExtended, true, "first day extends streak")
+	assertEqual(streak.count, 1, "count is 1 after first day")
+
+	local result2 = Streak.updateDay(streak, 2)
+	assertEqual(result2.streakExtended, true, "consecutive day extends")
+	assertEqual(streak.count, 2, "count is 2 after two days")
+
+	-- Gap of 1 day with freeze available
+	local streak2 = Streak.new()
+	streak2.count = 7
+	streak2.freezeAvailable = true
+	local result3 = Streak.updateDay(streak2, 10)
+	assertEqual(result3.streakBroken, false, "freeze prevents break")
+	assertEqual(streak2.freezeUsed, true, "freeze consumed")
+end)
+
+-- ============================================
+-- Suite 14: Missions
+-- ============================================
+runSuite("Missions", function()
+	local defs = {
+		{ id = "merge", target = 1, reward = 20 },
+		{ id = "decorate", target = 1, reward = 30 },
+	}
+	local state = Missions.new(defs)
+
+	assertEqual(Missions.getProgress(state, "merge"), 0, "merge starts at 0")
+
+	local state2 = Missions.incrementProgress(state, "merge")
+	assertEqual(Missions.getProgress(state2, "merge"), 1, "merge at 1 after increment")
+
+	local result = Missions.claimReward(state2, "merge")
+	assertEqual(result.success, true, "claim reward succeeds")
+	assertEqual(state2.progress[1].claimed, true, "marked as claimed")
+
+	local result2 = Missions.claimReward(state2, "merge")
+	assertEqual(result2.success, false, "cannot claim twice")
+end)
+
+-- ============================================
+-- Suite 15: Achievements
+-- ============================================
+runSuite("Achievements", function()
+	local defs = {
+		{ id = "first_merge", target = 1, tier = 1, reward = { type = "coins", amount = 50 }, stat = "merges_total", name = "First Steps", description = "Complete your first merge" },
+	}
+	local state = Achievements.new(defs)
+
+	-- updateProgress matches prog.id == stat; progress id is def.id = "first_merge"
+	local result = Achievements.updateProgress(state, "first_merge", 1)
+	assertEqual(result.progress[1].current, 1, "progress updated to 1")
+
+	local unlockResult = Achievements.checkUnlock(state, defs[1])
+	assertEqual(#unlockResult.unlocked, 1, "achievement unlocked")
+	assertEqual(Achievements.isUnlocked(state, "first_merge"), true, "marked as unlocked")
+end)
+
+-- ============================================
+-- Suite 16: Fuzz (seeded invariants, 5000 iterations)
+-- ============================================
+runSuite("Fuzz", function()
+	-- Simple seeded RNG (linear congruential generator)
+	local SEED = 1798423902
+	local rngState = SEED
+
+	local function rng(min: number, max: number): number
+		rngState = (1103515245 * rngState + 12345) % 2147483648
+		return min + (rngState % (max - min + 1))
+	end
+
+	local iterations = 5000
+	local invariantFailures = 0
+
+	for i = 1, iterations do
+		-- Generate random game state
+		local rating = rng(0, 500)
+		local roll = rng(1, 30)
+		local petBonus = rng(0, 1) -- 0 or 1
+
+		-- Invariant: steal is always within 1-20
+		local stolen = Steal.compute(roll, rating, petBonus)
+		if stolen < 1 or stolen > 20 then
+			invariantFailures = invariantFailures + 1
+			warn(string.format(
+				"FAIL iteration %d: steal=%d out of bounds (roll=%d, rating=%d, petBonus=%d)",
+				i, stolen, roll, rating, petBonus
+			))
+		end
+
+		-- Invariant: grid always valid
+		local grid = Grid.new(5, 4)
+		for cell = 1, 20 do
+			grid:spawn(rng(1, 6), cell)
+		end
+		for cell = 1, 20 do
+			local tier = grid:get(cell)
+			if tier < 0 or tier > 6 then
+				invariantFailures = invariantFailures + 1
+				warn(string.format("FAIL iteration %d: invalid tier %d at cell %d", i, tier, cell))
+			end
+		end
+
+		-- Invariant: merge produces valid tier
+		local tierA = rng(1, 6)
+		local tierB = rng(1, 6)
+		local result = Merge.merge(tierA, tierB)
+		if result ~= nil then
+			if result < 1 or result > 6 then
+				invariantFailures = invariantFailures + 1
+				warn(string.format("FAIL iteration %d: merge produced invalid tier %d", i, result))
+			end
+		end
+	end
+
+	assert(invariantFailures == 0, string.format(
+		"Fuzz test: %d invariant failures out of %d iterations (seed %d)",
+		invariantFailures, iterations, SEED
+	))
+
+	print(string.format("Fuzz test: %d iterations, 0 invariant violations, seed %d", iterations, SEED))
+end)
+
+-- ============================================
 -- Final report
 -- ============================================
 if allPassed then
 	print("\nALL SUITES PASS exit=0")
 else
-	warn("\nSOME SUITES FAILED exit=1")
+	error("\nSOME SUITES FAILED exit=1")
 end
