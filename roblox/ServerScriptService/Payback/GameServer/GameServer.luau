@@ -4,35 +4,64 @@
 -- For the local demo, DataStoreManager uses injectable mock store; no live
 -- DataStore required for local Studio playtest.
 
-local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local function getPlayers()
+	return game:GetService("Players")
+end
 
-local PaybackFolder = ReplicatedStorage:WaitForChild("Payback")
-local NetworkFolder = PaybackFolder:WaitForChild("Network")
+local function getReplicatedStorage()
+	return game:GetService("ReplicatedStorage")
+end
 
 local DataStoreManager = require(script.Parent.DataStoreManager)
-local Grid = require(PaybackFolder:WaitForChild("GameLogic"):WaitForChild("Grid"))
-local Merge = require(PaybackFolder:WaitForChild("GameLogic"):WaitForChild("Merge"))
-local SellValue = require(PaybackFolder:WaitForChild("GameLogic"):WaitForChild("SellValue"))
-local VillageRating = require(PaybackFolder:WaitForChild("GameLogic"):WaitForChild("VillageRating"))
-local DecorationShop =
-	require(PaybackFolder:WaitForChild("GameLogic"):WaitForChild("DecorationShop"))
-local WelcomeGift = require(PaybackFolder:WaitForChild("GameLogic"):WaitForChild("WelcomeGift"))
-local Harvest = require(PaybackFolder:WaitForChild("GameLogic"):WaitForChild("Harvest"))
+local Grid = require(
+	getReplicatedStorage():WaitForChild("Payback"):WaitForChild("GameLogic"):WaitForChild("Grid")
+)
+local Merge = require(
+	getReplicatedStorage():WaitForChild("Payback"):WaitForChild("GameLogic"):WaitForChild("Merge")
+)
+local SellValue = require(
+	getReplicatedStorage():WaitForChild("Payback"):WaitForChild("GameLogic"):WaitForChild("SellValue")
+)
+local VillageRating = require(
+	getReplicatedStorage()
+		:WaitForChild("Payback")
+		:WaitForChild("GameLogic")
+		:WaitForChild("VillageRating")
+)
+local DecorationShop = require(
+	getReplicatedStorage()
+		:WaitForChild("Payback")
+		:WaitForChild("GameLogic")
+		:WaitForChild("DecorationShop")
+)
+local WelcomeGift = require(
+	getReplicatedStorage()
+		:WaitForChild("Payback")
+		:WaitForChild("GameLogic")
+		:WaitForChild("WelcomeGift")
+)
+local Harvest = require(
+	getReplicatedStorage():WaitForChild("Payback"):WaitForChild("GameLogic"):WaitForChild("Harvest")
+)
 
 local GameServer = {}
 GameServer.__index = GameServer
 
 local dataStoreManager: DataStoreManager.DataStoreManager = DataStoreManager.new()
 
-function GameServer.new(): GameServer
+function GameServer.new(players, replicatedStorage): GameServer
 	local self = setmetatable({}, GameServer)
 	self._playerSessions = {}
 	self._remotes = {}
+	self._players = players or getPlayers()
+	self._replicatedStorage = replicatedStorage or getReplicatedStorage()
 	return self
 end
 
 function GameServer:_connectRemotes()
+	local PaybackFolder = self._replicatedStorage:WaitForChild("Payback")
+	local NetworkFolder = PaybackFolder:WaitForChild("Network")
+
 	-- Resolve remote references
 	self._remotes.SpawnRequest = NetworkFolder:WaitForChild("SpawnRequest")
 	self._remotes.MergeRequest = NetworkFolder:WaitForChild("MergeRequest")
@@ -71,11 +100,11 @@ function GameServer:start()
 	self:_connectRemotes()
 
 	-- Connect player join/leave events
-	Players.PlayerAdded:Connect(function(player)
+	self._players.PlayerAdded:Connect(function(player)
 		self:onPlayerAdded(player)
 	end)
 
-	Players.PlayerRemoving:Connect(function(player)
+	self._players.PlayerRemoving:Connect(function(player)
 		self:onPlayerRemoving(player)
 	end)
 
@@ -372,7 +401,10 @@ function GameServer:handleCollect(player: Player, cellIndex: number)
 
 	return {
 		success = true,
-		message = string.format("Harvested a Golden Acorn: +%d acorns! The tile is free again.", result.coinsGained),
+		message = string.format(
+			"Harvested a Golden Acorn: +%d acorns! The tile is free again.",
+			result.coinsGained
+		),
 		coinsGained = result.coinsGained,
 	}
 end
