@@ -57,7 +57,7 @@
     "StarterGui": {
       "$className": "StarterGui",
       "PaybackUI": {
-        "$className": "Folder",
+        "$className": "ScreenGui",
         "UIBuilder.luau": {"$path": "StarterGui/PaybackUI/UIBuilder.luau"}
       }
     },
