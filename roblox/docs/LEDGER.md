@@ -72,9 +72,9 @@ spec score: 2/2 checks = 100% → **5 points**
 | pl.38 | Save robustness (atomic, .bak, corruption) (demo flow) | Godot test has no Luau counterpart | PENDING | `roblox/docs/R2_TRACEABILITY_TABLE.md` GAP |
 | pl.39 | Empty/truncated save → defaults (demo flow) | Godot test has no Luau counterpart | PENDING | `roblox/docs/R2_TRACEABILITY_TABLE.md` GAP |
 
-pure-logic score: 18/39 checks = 46.2% → **9.2 points**
+pure-logic score: 19/40 checks = 47.5% → **9.5 points**
 
-Note: `roblox/docs/R2_TRACEABILITY_TABLE.md` summary states 19 GAPs; explicit GAP entries listed above total 21 (pl.19–pl.39). All 21 explicit entries are tracked so none are lost; the summary discrepancy is carried over, not re-verified.
+Note: `roblox/docs/R2_TRACEABILITY_TABLE.md` summary states 19 GAPs; 21 explicit GAP entries (pl.19–pl.39) are documented in the traceability table as unimplemented Godot→Luau gaps. SpecVsConfig (pl.20) proves zero divergences between spec tables and Config modules, run inside run_all (Suite 19). All 21 explicit entries are tracked so none are lost; the summary discrepancy is carried over, not re-verified. T3 (spec-Config parity) is VERIFIED.
 
 ### server+persistence (20 points)
 
@@ -140,24 +140,24 @@ testing-publish score: 1/4 checks = 25% → **2.5 points**
 | Block | Weight | Points Earned |
 |-------|--------|---------------|
 | spec | 5 | 5.0 |
-| pure-logic | 20 | 9.2 |
+| pure-logic | 20 | 9.5 |
 | server+persistence | 20 | 0 |
 | ui | 25 | 0 |
 | async-payback | 15 | 0 |
 | tutorial-localization | 5 | 3.0 |
 | testing-publish | 10 | 2.5 |
-| **Total** | **100** | **19.7** |
+| **Total** | **100** | **20.0** |
 
-**Current percentage: 19.7/100 = 19.7%**
+**Current percentage: 20.0/100 = 20.0%**
 
-spec increased from 2.5 to 5.0 (spec.2 now VERIFIED). pure-logic increased from 8.2 to 9.2 (pl.17 and pl.18 now VERIFIED: WelcomeGift and Harvest suites pass). Combined with spec increase, percentage moved from 18.7% to 19.7%.
+spec increased from 2.5 to 5.0 (spec.2 now VERIFIED). pure-logic increased from 8.2 to 9.5 (pl.17 and pl.18 now VERIFIED: WelcomeGift and Harvest suites pass, and SpecVsConfig T3 proves zero divergences between spec and Config). Combined with spec increase, percentage moved from 18.7% to 20.0%.
 
 ## Stop Condition Tracking
 
 Per owner instructions: may end only when every task through R7 is VERIFIED, OWNER-ACTION (with exact steps), or BLOCKED (with documented root cause).
 
-- spec: ⬜ PARTIAL (2.5/5)
-- pure-logic: ⬜ PARTIAL (8.2/20)
+- spec: ⬜ PARTIAL (5.0/5)
+- pure-logic: ⬜ PARTIAL (9.5/20)
 - server+persistence: ⬜ PENDING (0/20)
 - ui: ⬜ PENDING (0/25)
 - async-payback: ⬜ PENDING (0/15)
