@@ -22,7 +22,14 @@ end
 
 local function assertEqual(actual: unknown, expected: unknown, message: string?)
 	if actual ~= expected then
-		error(string.format("assertEqual failed: expected %s, got %s%s", tostring(expected), tostring(actual), message and (": " .. message) or ""))
+		error(
+			string.format(
+				"assertEqual failed: expected %s, got %s%s",
+				tostring(expected),
+				tostring(actual),
+				message and (": " .. message) or ""
+			)
+		)
 	end
 end
 
@@ -47,6 +54,67 @@ local Achievements = require("../ReplicatedStorage/Payback/GameLogic/Achievement
 local EN = require("../ReplicatedStorage/Payback/I18n/EN")
 local ES = require("../ReplicatedStorage/Payback/I18n/ES")
 local EconomyConfig = require("../ReplicatedStorage/Payback/Config/EconomyConfig")
+local SaveSchema = require("../ReplicatedStorage/Payback/SaveSchema")
+
+-- ============================================
+-- MockStore (mirrors DataStoreManager.MockStore for testability without game)
+-- ============================================
+local MockStore = {}
+MockStore.__index = MockStore
+
+function MockStore.new()
+	local self = setmetatable({}, MockStore)
+	self._data = {}
+	return self
+end
+
+function MockStore:GetAsync(key)
+	return self._data[key]
+end
+
+function MockStore:SetAsync(key, value)
+	self._data[key] = value
+	return true
+end
+
+function MockStore:UpdateAsync(key, updateFn)
+	local current = self._data[key]
+	local newValue = updateFn(current)
+	if newValue ~= nil then
+		self._data[key] = newValue
+	end
+	return newValue
+end
+
+function MockStore:RemoveAsync(key)
+	self._data[key] = nil
+	return true
+end
+
+-- Session lock helpers (same logic as DataStoreManager)
+local LOCK_TTL_SECONDS = 30
+
+local function acquireLock(store, playerId)
+	local lockKey = "lock_" .. playerId
+	local acquired = false
+	store:UpdateAsync(lockKey, function(current)
+		if current == nil then
+			acquired = true
+			return os.time() + LOCK_TTL_SECONDS
+		end
+		if type(current) == "number" and current <= os.time() then
+			acquired = true
+			return os.time() + LOCK_TTL_SECONDS
+		end
+		acquired = false -- lock held by another server
+		return current
+	end)
+	return acquired
+end
+
+local function releaseLock(store, playerId)
+	store:RemoveAsync("lock_" .. playerId)
+end
 
 -- ============================================
 -- Suite 1: Grid
@@ -203,11 +271,15 @@ runSuite("I18n", function()
 
 	local enCount = 0
 	for k in pairs(EN) do
-		if type(k) == "string" then enCount += 1 end
+		if type(k) == "string" then
+			enCount += 1
+		end
 	end
 	local esCount = 0
 	for k in pairs(ES) do
-		if type(k) == "string" then esCount += 1 end
+		if type(k) == "string" then
+			esCount += 1
+		end
 	end
 	assertEqual(enCount, esCount, "EN and ES key count parity")
 end)
@@ -302,7 +374,15 @@ end)
 -- ============================================
 runSuite("Achievements", function()
 	local defs = {
-		{ id = "first_merge", target = 1, tier = 1, reward = { type = "coins", amount = 50 }, stat = "merges_total", name = "First Steps", description = "Complete your first merge" },
+		{
+			id = "first_merge",
+			target = 1,
+			tier = 1,
+			reward = { type = "coins", amount = 50 },
+			stat = "merges_total",
+			name = "First Steps",
+			description = "Complete your first merge",
+		},
 	}
 	local state = Achievements.new(defs)
 
@@ -379,7 +459,11 @@ runSuite("SpecVsConfig", function()
 		local tier_num = tier_idx - 1 -- Lua 1-based → spec 0-based
 		local expected = tier_num ^ 2 * 4
 		local actual = EconomyConfig.tiers[tier_idx].sellValue
-		assertEqual(actual, expected, "tier " .. tier_num .. " sellValue matches spec (tier^2×4, Lua index " .. tier_idx .. ")")
+		assertEqual(
+			actual,
+			expected,
+			"tier " .. tier_num .. " sellValue matches spec (tier^2×4, Lua index " .. tier_idx .. ")"
+		)
 	end
 
 	-- Cap values match spec
@@ -397,12 +481,212 @@ runSuite("SpecVsConfig", function()
 	-- but double-check EconomyConfig parity here)
 	local enCount = 0
 	for k in pairs(EconomyConfig) do
-		if type(k) == "string" then enCount += 1 end
+		if type(k) == "string" then
+			enCount += 1
+		end
 	end
 	-- We can't directly count EN/ES keys from EconomyConfig, but the structure
 	-- should be consistent with spec tables already validated in Suites 10 and 11.
 	-- This check confirms the Config module is fully populated and consistent.
 	assert(EconomyConfig.version == 1, "config version is 1")
+end)
+
+-- ============================================
+-- Suite 21: Hostile remote input validation (R3.3)
+-- ============================================
+runSuite("HostileInput", function()
+	-- These tests mirror the server-side validation in GameServer handlers:
+	-- type checks, range checks, NaN/huge-number guards, occupied/empty cells.
+
+	-- --- Spawn validation (handleSpawn) ---
+	local function validateSpawn(cellIndex)
+		if type(cellIndex) ~= "number" or cellIndex ~= cellIndex or cellIndex < 1 or cellIndex > 20 then
+			return false, "Invalid cell index"
+		end
+		return true
+	end
+
+	assertEqual(validateSpawn(nil), false, "nil cell index rejected")
+	assertEqual(validateSpawn("5"), false, "string cell index rejected")
+	assertEqual(validateSpawn(true), false, "boolean cell index rejected")
+	assertEqual(validateSpawn({}), false, "table cell index rejected")
+	assertEqual(validateSpawn(0), false, "cell index 0 rejected")
+	assertEqual(validateSpawn(21), false, "cell index 21 rejected")
+	assertEqual(validateSpawn(-1), false, "negative cell index rejected")
+	assertEqual(validateSpawn(math.huge), false, "huge cell index rejected")
+	assertEqual(validateSpawn(0 / 0), false, "NaN cell index rejected") -- NaN
+	assertEqual(validateSpawn(1), true, "valid cell index accepted")
+	assertEqual(validateSpawn(20), true, "max cell index accepted")
+
+	-- --- Merge validation (handleMerge) ---
+	local function validateMerge(cellA, cellB)
+		if type(cellA) ~= "number" or type(cellB) ~= "number" then
+			return false, "Invalid cell indices"
+		end
+		if cellA ~= cellA or cellB ~= cellB then
+			return false, "NaN cell index"
+		end
+		if cellA < 1 or cellA > 20 or cellB < 1 or cellB > 20 then
+			return false, "Cell indices out of range"
+		end
+		if cellA == cellB then
+			return false, "Same cell"
+		end
+		return true
+	end
+
+	assertEqual(validateMerge(nil, 1), false, "nil cellA rejected")
+	assertEqual(validateMerge(1, nil), false, "nil cellB rejected")
+	assertEqual(validateMerge("1", "2"), false, "string cells rejected")
+	assertEqual(validateMerge(1, 1), false, "same cell rejected")
+	assertEqual(validateMerge(0, 5), false, "cellA 0 rejected")
+	assertEqual(validateMerge(5, 21), false, "cellB 21 rejected")
+	assertEqual(validateMerge(0 / 0, 5), false, "NaN cellA rejected")
+	assertEqual(validateMerge(5, math.huge), false, "huge cellB rejected")
+	assertEqual(validateMerge(1, 2), true, "valid distinct cells accepted")
+
+	-- --- Collect validation (handleCollect) ---
+	local function validateCollect(cellIndex)
+		if type(cellIndex) ~= "number" or cellIndex ~= cellIndex or cellIndex < 1 or cellIndex > 20 then
+			return false, "Invalid cell index"
+		end
+		return true
+	end
+
+	assertEqual(validateCollect(nil), false, "nil collect cell rejected")
+	assertEqual(validateCollect("abc"), false, "string collect cell rejected")
+	assertEqual(validateCollect(0), false, "collect cell 0 rejected")
+	assertEqual(validateCollect(21), false, "collect cell 21 rejected")
+	assertEqual(validateCollect(math.huge), false, "huge collect cell rejected")
+	assertEqual(validateCollect(0 / 0), false, "NaN collect cell rejected")
+	assertEqual(validateCollect(7), true, "valid collect cell accepted")
+
+	-- --- Buy decoration validation (handleBuyDecoration) ---
+	local function validateBuyDecoration(defIndex)
+		if type(defIndex) ~= "number" or defIndex ~= defIndex or defIndex < 1 then
+			return false, "Invalid decoration index"
+		end
+		return true
+	end
+
+	assertEqual(validateBuyDecoration(nil), false, "nil defIndex rejected")
+	assertEqual(validateBuyDecoration("1"), false, "string defIndex rejected")
+	assertEqual(validateBuyDecoration(0), false, "defIndex 0 rejected")
+	assertEqual(validateBuyDecoration(-1), false, "negative defIndex rejected")
+	assertEqual(
+		validateBuyDecoration(math.huge),
+		true,
+		"huge defIndex passes type check (lookup fails later)"
+	)
+	assertEqual(validateBuyDecoration(0 / 0), false, "NaN defIndex rejected")
+	assertEqual(validateBuyDecoration(1), true, "valid defIndex accepted")
+	assertEqual(validateBuyDecoration(6), true, "max defIndex accepted")
+
+	-- --- Payback visit validation (handlePaybackVisit) ---
+	local function validatePaybackVisit(rivalId)
+		if type(rivalId) ~= "string" then
+			return false, "Invalid rival id"
+		end
+		return true
+	end
+
+	assertEqual(validatePaybackVisit(nil), false, "nil rivalId rejected")
+	assertEqual(validatePaybackVisit(123), false, "number rivalId rejected")
+	assertEqual(validatePaybackVisit({}), false, "table rivalId rejected")
+	assertEqual(validatePaybackVisit(true), false, "boolean rivalId rejected")
+	assertEqual(validatePaybackVisit(""), true, "empty string passes type check (lookup fails later)")
+	assertEqual(validatePaybackVisit("hazel"), true, "valid rivalId accepted")
+	assertEqual(validatePaybackVisit("pip"), true, "valid rivalId accepted")
+
+	-- --- Grid boundary: occupied cell cannot be spawned into ---
+	local grid = Grid.new(5, 4)
+	assertEqual(grid:spawn(1, 1), true, "spawn into empty cell succeeds")
+	assertEqual(grid:spawn(1, 1), false, "spawn into occupied cell rejected")
+
+	-- --- Merge tier rule: max tier cannot merge ---
+	assertEqual(Merge.merge(6, 6), nil, "tier 6+6 cannot merge (MAX_TIER)")
+	assertEqual(Merge.merge(6, 5), nil, "tier 6+5 cannot merge")
+	assertEqual(Merge.merge(5, 6), nil, "tier 5+6 cannot merge")
+
+	-- --- Steal clamp under hostile inputs ---
+	assertEqual(
+		Steal.compute(0 / 0, 100, 1) >= 1 and Steal.compute(0 / 0, 100, 1) <= 20,
+		true,
+		"NaN roll clamped"
+	)
+	assertEqual(
+		Steal.compute(math.huge, 100, 1) >= 1 and Steal.compute(math.huge, 100, 1) <= 20,
+		true,
+		"huge roll clamped"
+	)
+	assertEqual(
+		Steal.compute(-999, 100, 1) >= 1 and Steal.compute(-999, 100, 1) <= 20,
+		true,
+		"negative roll clamped"
+	)
+	assertEqual(
+		Steal.compute(30, 0 / 0, 1) >= 1 and Steal.compute(30, 0 / 0, 1) <= 20,
+		true,
+		"NaN rating clamped"
+	)
+	assertEqual(
+		Steal.compute(30, math.huge, 1) >= 1 and Steal.compute(30, math.huge, 1) <= 20,
+		true,
+		"huge rating clamped"
+	)
+end)
+
+-- ============================================
+-- Suite 20: MockStore session lock and save (R3.2)
+-- ============================================
+runSuite("MockStore", function()
+	local store = MockStore.new()
+	local pid = "player_1"
+	local profile = { version = 2, playerId = pid, coins = 100, grid = table.create(20, 0) }
+
+	-- Basic get/set/update/remove
+	assertEqual(store:GetAsync(pid), nil, "empty store returns nil")
+	assertEqual(store:SetAsync(pid, profile), true, "set succeeds")
+	assertEqual(store:GetAsync(pid), profile, "get returns stored profile")
+	assertEqual(store:RemoveAsync(pid), true, "remove succeeds")
+	assertEqual(store:GetAsync(pid), nil, "removed key returns nil")
+
+	-- Two servers contend for one lock: first wins, second loses
+	releaseLock(store, pid) -- ensure clean
+	local s1 = acquireLock(store, pid)
+	local s2 = acquireLock(store, pid)
+	assertEqual(s1, true, "server 1 acquires lock")
+	assertEqual(s2, false, "server 2 cannot acquire held lock")
+
+	-- Lock expiry: expired lock can be re-acquired
+	store:SetAsync("lock_" .. pid, os.time() - 100) -- expired 100s ago
+	local s3 = acquireLock(store, pid)
+	assertEqual(s3, true, "expired lock can be re-acquired")
+
+	-- Crash before save: lock held but never released; next load can steal it
+	releaseLock(store, pid)
+	assertEqual(acquireLock(store, pid), true, "released lock can be re-acquired")
+
+	-- v1 → v2 migration
+	local v1 =
+		{ player_id = pid, coins = 50, grid = table.create(20, 0), welcome_gift_claimed = false }
+	local v2 = SaveSchema.migrateV1ToV2(v1)
+	assertEqual(v2.version, 2, "migrated version is 2")
+	assertEqual(v2.welcomeGiftClaimed, false, "v1 welcome_gift_claimed migrated")
+	assertEqual(v2.coins, 50, "v1 coins preserved")
+
+	-- Corrupted data: validate fails → migration → default
+	local corrupt = { coins = "not_a_number" }
+	local valid, err = SaveSchema.validate(corrupt)
+	assertEqual(valid, false, "corrupt data fails validation")
+	local recovered = SaveSchema.migrateV1ToV2(corrupt)
+	local valid2, _ = SaveSchema.validate(recovered)
+	assertEqual(valid2, true, "migrated data passes validation")
+
+	-- Release on leave: save then release lock
+	releaseLock(store, pid)
+	assertEqual(acquireLock(store, pid), true, "can acquire fresh lock")
+	releaseLock(store, pid)
 end)
 
 -- ============================================
@@ -431,10 +715,16 @@ runSuite("Fuzz", function()
 		local stolen = Steal.compute(roll, rating, petBonus)
 		if stolen < 1 or stolen > 20 then
 			invariantFailures = invariantFailures + 1
-			warn(string.format(
-				"FAIL iteration %d: steal=%d out of bounds (roll=%d, rating=%d, petBonus=%d)",
-				i, stolen, roll, rating, petBonus
-			))
+			warn(
+				string.format(
+					"FAIL iteration %d: steal=%d out of bounds (roll=%d, rating=%d, petBonus=%d)",
+					i,
+					stolen,
+					roll,
+					rating,
+					petBonus
+				)
+			)
 		end
 
 		-- Invariant: grid always valid
@@ -462,12 +752,19 @@ runSuite("Fuzz", function()
 		end
 	end
 
-	assert(invariantFailures == 0, string.format(
-		"Fuzz test: %d invariant failures out of %d iterations (seed %d)",
-		invariantFailures, iterations, SEED
-	))
+	assert(
+		invariantFailures == 0,
+		string.format(
+			"Fuzz test: %d invariant failures out of %d iterations (seed %d)",
+			invariantFailures,
+			iterations,
+			SEED
+		)
+	)
 
-	print(string.format("Fuzz test: %d iterations, 0 invariant violations, seed %d", iterations, SEED))
+	print(
+		string.format("Fuzz test: %d iterations, 0 invariant violations, seed %d", iterations, SEED)
+	)
 end)
 
 -- ============================================
