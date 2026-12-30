@@ -117,6 +117,49 @@ local function updateBoard()
 end
 
 -- ============================================
+-- Feel: tween helpers for pop/merge feedback
+-- ============================================
+
+local function tweenPop(btn: TextButton)
+	local originalSize = btn.Size
+	local popSize = UDim2.new(
+		originalSize.X.Scale,
+		originalSize.X.Offset + 12,
+		originalSize.Y.Scale,
+		originalSize.Y.Offset + 12
+	)
+	local tweenInfo = TweenInfo.new(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	local tweenOut = TweenService:Create(btn, tweenInfo, { Size = popSize })
+	local tweenIn = TweenService:Create(btn, tweenInfo, { Size = originalSize })
+	tweenOut:Play()
+	tweenOut.Completed:Connect(function()
+		tweenIn:Play()
+	end)
+end
+
+local function showFloatingNumber(btn: TextButton, text: string)
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.new(0, 80, 0, 24)
+	label.Position = UDim2.new(0, btn.Position.X.Offset - 20, 0, btn.Position.Y.Offset - 30)
+	label.BackgroundTransparency = 1
+	label.Text = text
+	label.TextColor3 = Color3.fromRGB(255, 215, 0)
+	label.TextScaled = true
+	label.Font = Enum.Font.GothamBold
+	label.Parent = btn.Parent
+
+	local tweenInfo = TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	local tween = TweenService:Create(label, tweenInfo, {
+		Position = UDim2.new(0, label.Position.X.Offset, 0, label.Position.Y.Offset - 40),
+		TextTransparency = 1,
+	})
+	tween:Play()
+	tween.Completed:Connect(function()
+		label:Destroy()
+	end)
+end
+
+-- ============================================
 -- Remote Handlers
 -- ============================================
 
@@ -130,11 +173,15 @@ dataUpdateRemote.OnClientEvent:Connect(function(update: {})
 		profile = update.profile
 		updateHUD()
 		updateBoard()
+		tweenPop(cellButtons[update.cellIndex])
 		showMessage(I18n("action.collect_ready", { I18n("tier.acorn") }))
 	elseif update.type == "merge" then
 		profile = update.profile
 		updateHUD()
 		updateBoard()
+		tweenPop(cellButtons[update.cellA])
+		tweenPop(cellButtons[update.cellB])
+		showFloatingNumber(cellButtons[update.cellB], I18n("ui.merge_reward", { update.reward }))
 		local rewardText = I18n("ui.merge_reward", { update.reward })
 		local tierName = I18n("tier.acorn", {})
 		if update.newTier == 2 then
