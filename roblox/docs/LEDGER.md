@@ -80,13 +80,13 @@ Note: `roblox/docs/R2_TRACEABILITY_TABLE.md` summary states 19 GAPs; 21 explicit
 
 | # | Task | Check | Status | Evidence |
 |---|------|-------|--------|----------|
-| sp.1 | DataStoreManager review | UpdateAsync session lock, no yielding in callbacks | PENDING | NOT REVIEWED |
-| sp.2 | MockStore tests | Two-server contention, lock expiry | PENDING | NOT WRITTEN |
-| sp.3 | Hostile remote input tests | Nil, wrong types, NaN, huge numbers | PENDING | NOT WRITTEN |
+| sp.1 | DataStoreManager review | UpdateAsync session lock, no yielding in callbacks, validation+migration, backup store, retry budget | VERIFIED | `roblox/docs/R3_SERVER_REVIEW.md`, `DataStoreManager.luau` loadProfile/saveProfile fixes |
+| sp.2 | MockStore tests | Two-server contention, lock expiry, stealing, migration, corruption, release | VERIFIED | `tests/run_all.luau` Suite 20 |
+| sp.3 | Hostile remote input tests | Nil, wrong types, NaN, huge numbers, negative indices, occupied/empty cells | VERIFIED | `tests/run_all.luau` Suite 21; Steal NaN fix in `Steal.luau` |
 | sp.4 | Snapshot diff tests | Save-state snapshot diffs | PENDING | NOT WRITTEN |
-| sp.5 | Studio save/load cycle | Playtest verification | PENDING | NOT RUN |
+| sp.5 | Studio save/load cycle | Playtest verification | PENDING | NOT RUN (requires Studio) |
 
-server+persistence score: 0/5 checks = 0% → **0 points**
+server+persistence score: 3/5 checks = 60% → **12 points**
 
 ### ui (25 points)
 
@@ -141,24 +141,24 @@ testing-publish score: 1/4 checks = 25% → **2.5 points**
 |-------|--------|---------------|
 | spec | 5 | 5.0 |
 | pure-logic | 20 | 9.5 |
-| server+persistence | 20 | 0 |
+| server+persistence | 20 | 12.0 |
 | ui | 25 | 0 |
 | async-payback | 15 | 0 |
 | tutorial-localization | 5 | 3.0 |
 | testing-publish | 10 | 2.5 |
-| **Total** | **100** | **20.0** |
+| **Total** | **100** | **32.0** |
 
-**Current percentage: 20.0/100 = 20.0%**
+**Current percentage: 32.0/100 = 32.0%**
 
-spec increased from 2.5 to 5.0 (spec.2 now VERIFIED). pure-logic increased from 8.2 to 9.5 (pl.17 and pl.18 now VERIFIED: WelcomeGift and Harvest suites pass, and SpecVsConfig T3 proves zero divergences between spec and Config). Combined with spec increase, percentage moved from 18.7% to 20.0%.
+spec increased from 2.5 to 5.0 (spec.2 VERIFIED). pure-logic increased from 8.2 to 9.5 (pl.17/pl.18 VERIFIED, T3 SpecVsConfig VERIFIED). server+persistence increased from 0 to 12 (sp.1 review VERIFIED, sp.2 MockStore VERIFIED, sp.3 HostileInput VERIFIED; Steal NaN clamp fixed). Combined: 20.0% → 32.0%.
 
 ## Stop Condition Tracking
 
 Per owner instructions: may end only when every task through R7 is VERIFIED, OWNER-ACTION (with exact steps), or BLOCKED (with documented root cause).
 
-- spec: ⬜ PARTIAL (5.0/5)
+- spec: ⬜ COMPLETE (5.0/5)
 - pure-logic: ⬜ PARTIAL (9.5/20)
-- server+persistence: ⬜ PENDING (0/20)
+- server+persistence: ⬜ PARTIAL (12.0/20)
 - ui: ⬜ PENDING (0/25)
 - async-payback: ⬜ PENDING (0/15)
 - tutorial-localization: ⬜ PARTIAL (3.0/5)
