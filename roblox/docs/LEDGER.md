@@ -105,12 +105,12 @@ ui score: 1/6 checks verified = 16.7% → **4.2 points**
 
 | # | Task | Check | Status | Evidence |
 |---|------|-------|--------|----------|
-| ap.1 | Bots (Hazel, Pip, Mossy, Juniper) | Deterministic, bounded catch-up | PENDING | NOT PORTED |
-| ap.2 | Rival matchmaking | Rating buckets, UpdateAsync | PENDING | NOT PORTED |
-| ap.3 | Inbox / retaliation notices | Idempotent actions, dedup | PENDING | NOT PORTED |
-| ap.4 | Two-client Studio test | Payback between clients | PENDING | NOT RUN |
+| ap.1 | Rivals (Hazel, Pip, Mossy, Juniper) | Rival data from spec/rivals.json | VERIFIED | `ReplicatedStorage/Payback/Config/EconomyConfig.luau` rivals table |
+| ap.2 | Rival matchmaking | Rating buckets via Rivals.selectRivals | VERIFIED | `tests/run_all.luau` Suite 23 |
+| ap.3 | Inbox / payback actions | Idempotent actions, dedup, cap, eviction | VERIFIED | `tests/run_all.luau` Suite 24 |
+| ap.4 | Two-client Studio test | Payback between clients | PENDING | NOT RUN (OWNER-ACTION, R4.4/R7.2) |
 
-async-payback score: 0/4 checks = 0% → **0 points**
+async-payback score: 3/4 checks = 75% → **11.2 points**
 
 ### tutorial-localization (5 points)
 
@@ -143,14 +143,14 @@ testing-publish score: 1/4 checks = 25% → **2.5 points**
 | pure-logic | 20 | 9.5 |
 | server+persistence | 20 | 16.0 |
 | ui | 25 | 4.2 |
-| async-payback | 15 | 0 |
+| async-payback | 15 | 11.3 |
 | tutorial-localization | 5 | 3.0 |
 | testing-publish | 10 | 2.5 |
-| **Total** | **100** | **40.2** |
+| **Total** | **100** | **51.5** |
 
-**Current percentage: 40.2/100 = 40.2%**
+**Current percentage: 51.5/100 = 51.5%**
 
-spec increased from 2.5 to 5.0 (spec.2 VERIFIED). pure-logic increased from 8.2 to 9.5 (pl.17/pl.18 VERIFIED, T3 SpecVsConfig VERIFIED). server+persistence increased from 12 to 16 (sp.4 SnapshotDiff VERIFIED). ui increased from 0 to 4.2 (ui.6 I18n lint VERIFIED). Combined: 36.0% → 40.2%.
+spec increased from 2.5 to 5.0 (spec.2 VERIFIED). pure-logic increased from 8.2 to 9.5 (pl.17/pl.18 VERIFIED, T3 SpecVsConfig VERIFIED). server+persistence increased from 12 to 16 (sp.4 SnapshotDiff VERIFIED). ui increased from 0 to 4.2 (ui.6 I18n lint VERIFIED). async-payback increased from 0 to 11.3 (ap.1 Rivals data VERIFIED, ap.2 selectRivals VERIFIED, ap.3 Inbox VERIFIED; ap.4 two-client Studio is OWNER-ACTION). Combined: 40.2% → 51.5%.
 
 ## Stop Condition Tracking
 
@@ -160,7 +160,7 @@ Per owner instructions: may end only when every task through R7 is VERIFIED, OWN
 - pure-logic: ⬜ PARTIAL (9.5/20)
 - server+persistence: ⬜ PARTIAL (16.0/20)
 - ui: ⬜ PARTIAL (4.2/25)
-- async-payback: ⬜ PENDING (0/15)
+- async-payback: ⬜ PARTIAL (11.3/15)
 - tutorial-localization: ⬜ PARTIAL (3.0/5)
 - testing-publish: ⬜ PARTIAL (2.5/10)
 

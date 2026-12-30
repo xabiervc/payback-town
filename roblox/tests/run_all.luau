@@ -45,6 +45,8 @@ local VillageRating = require("../ReplicatedStorage/Payback/GameLogic/VillageRat
 local WelcomeGift = require("../ReplicatedStorage/Payback/GameLogic/WelcomeGift")
 local Harvest = require("../ReplicatedStorage/Payback/GameLogic/Harvest")
 local Prestige = require("../ReplicatedStorage/Payback/GameLogic/Prestige")
+local Rivals = require("../ReplicatedStorage/Payback/GameLogic/Rivals")
+local Inbox = require("../ReplicatedStorage/Payback/GameLogic/Inbox")
 local Energy = require("../ReplicatedStorage/Payback/GameLogic/Energy")
 local DecorationShop = require("../ReplicatedStorage/Payback/GameLogic/DecorationShop")
 local OfflineState = require("../ReplicatedStorage/Payback/GameLogic/OfflineIncome")
@@ -761,6 +763,131 @@ runSuite("SnapshotDiff", function()
 	local same = SnapshotDiff.apply(old, emptyDiff)
 	assertEqual(same.coins, 100, "empty diff preserves original coins")
 	assertEqual(same.grid[3], 2, "empty diff preserves original grid")
+end)
+
+-- ============================================
+-- Suite 23: Rivals (R5.1 - matchmaking, steal computation)
+-- ============================================
+runSuite("Rivals", function()
+	local Rivals = require("../ReplicatedStorage/Payback/GameLogic/Rivals")
+	local EconomyConfig = require("../ReplicatedStorage/Payback/Config/EconomyConfig")
+	local rivals = EconomyConfig.rivals
+
+	-- selectRivals: returns up to maxResults, closest by rating first
+	local selected = Rivals.selectRivals(rivals, 40, 10, 2)
+	assertEqual(#selected <= 2, true, "selectRivals returns at most maxResults")
+	assertEqual(#selected >= 1, true, "selectRivals returns at least 1 rival")
+
+	-- selectRivals with player rating 40: hazel (40, dist 0) and juniper (34, dist 6) should be in range
+	local hazelFound = false
+	local juniperFound = false
+	for _, r in ipairs(selected) do
+		if r.id == "hazel" then
+			hazelFound = true
+		end
+		if r.id == "juniper" then
+			juniperFound = true
+		end
+	end
+	assertEqual(hazelFound, true, "hazel (rating 40, dist 0) selected for player rating 40")
+
+	-- getRivalById
+	local hazel = Rivals.getRivalById(rivals, "hazel")
+	assertEqual(hazel ~= nil, true, "getRivalById hazel found")
+	assertEqual(hazel.name, "Hazel's Hollow", "hazel name correct")
+
+	local nonexistent = Rivals.getRivalById(rivals, "nonexistent")
+	assertEqual(nonexistent == nil, true, "getRivalById nonexistent returns nil")
+
+	-- computeSteal: always clamped 1-20
+	local stolen = Rivals.computeSteal(40, 40, 0)
+	assertEqual(stolen >= 1 and stolen <= 20, true, "steal clamped 1-20")
+
+	-- computeSteal with extreme rating still clamped
+	local stolen2 = Rivals.computeSteal(99999, 0, 1)
+	assertEqual(stolen2 >= 1 and stolen2 <= 20, true, "extreme rating steal clamped")
+
+	-- computeRetaliation: clamped 1-20
+	local ret = Rivals.computeRetaliation(100, 0.50)
+	assertEqual(ret >= 1 and ret <= 20, true, "retaliation clamped 1-20")
+
+	local ret2 = Rivals.computeRetaliation(1, 0.30)
+	assertEqual(ret2 >= 1 and ret2 <= 20, true, "small retaliation clamped to at least 1")
+end)
+
+-- ============================================
+-- Suite 24: Inbox (R5.5 - idempotent actions, dedup, cap)
+-- ============================================
+runSuite("Inbox", function()
+	local Inbox = require("../ReplicatedStorage/Payback/GameLogic/Inbox")
+
+	-- new: empty inbox
+	local inbox = Inbox.new(3)
+	assertEqual(Inbox.pendingCount(inbox), 0, "new inbox has 0 pending")
+	assertEqual(Inbox.processedCount(inbox), 0, "new inbox has 0 processed")
+
+	-- addAction: basic add
+	local action1 = { id = "a1", type = "payback", payload = { amount = 10 }, ts = 1000 }
+	local result = Inbox.addAction(inbox, action1)
+	assertEqual(result, true, "first add succeeds")
+	assertEqual(Inbox.pendingCount(inbox), 1, "one pending after add")
+
+	-- addAction: dedup (same ID)
+	local result2 =
+		Inbox.addAction(inbox, { id = "a1", type = "payback", payload = { amount = 20 }, ts = 2000 })
+	assertEqual(result2, false, "duplicate ID rejected")
+	assertEqual(Inbox.pendingCount(inbox), 1, "still 1 pending after duplicate add")
+
+	-- addAction: different IDs
+	local action3 = { id = "a3", type = "retaliation", payload = { amount = 5 }, ts = 3000 }
+	local result3 = Inbox.addAction(inbox, action3)
+	assertEqual(result3, true, "second distinct add succeeds")
+	assertEqual(Inbox.pendingCount(inbox), 2, "two pending after two adds")
+
+	-- getUnprocessedActions
+	local pending = Inbox.getUnprocessedActions(inbox)
+	assertEqual(#pending, 2, "two unprocessed actions")
+
+	-- markProcessed
+	Inbox.markProcessed(inbox, "a1")
+	assertEqual(Inbox.isActionProcessed(inbox, "a1"), true, "a1 marked processed")
+	assertEqual(Inbox.pendingCount(inbox), 1, "one pending after marking a1 processed")
+	assertEqual(Inbox.processedCount(inbox), 1, "one processed")
+
+	-- isActionPending: a1 is still in actions list but processed
+	assertEqual(Inbox.isActionPending(inbox, "a1"), true, "a1 still pending in actions list")
+	assertEqual(Inbox.isActionProcessed(inbox, "a1"), true, "a1 also marked processed")
+
+	-- addAction after processing: same ID should be rejected (already processed)
+	local result4 =
+		Inbox.addAction(inbox, { id = "a1", type = "payback", payload = { amount = 99 }, ts = 4000 })
+	assertEqual(result4, false, "re-add of processed ID rejected")
+
+	-- Cap: evict oldest when full
+	local smallInbox = Inbox.new(2)
+	Inbox.addAction(smallInbox, { id = "old1", type = "payback", payload = {}, ts = 1 })
+	Inbox.addAction(smallInbox, { id = "old2", type = "payback", payload = {}, ts = 2 })
+	assertEqual(Inbox.pendingCount(smallInbox), 2, "inbox at capacity (2)")
+	Inbox.addAction(smallInbox, { id = "new3", type = "payback", payload = {}, ts = 3 })
+	assertEqual(Inbox.pendingCount(smallInbox), 2, "still at capacity after eviction")
+	-- old1 should be evicted
+	local pending3 = Inbox.getUnprocessedActions(smallInbox)
+	local ids = {}
+	for _, a in ipairs(pending3) do
+		table.insert(ids, a.id)
+	end
+	local foundOld1 = false
+	local foundNew3 = false
+	for _, id in ipairs(ids) do
+		if id == "old1" then
+			foundOld1 = true
+		end
+		if id == "new3" then
+			foundNew3 = true
+		end
+	end
+	assertEqual(foundOld1, false, "oldest action evicted when at capacity")
+	assertEqual(foundNew3, true, "newest action present after eviction")
 end)
 
 -- ============================================
