@@ -46,6 +46,8 @@ type ProfileData = {
 	inbox: { { id: string, type: string, payload: any, ts: number } },
 	inboxProcessedIds: { string },
 	rivalRating: number,
+	tutorialCompleted: boolean,
+	language: string,
 }
 
 -- Create a default profile for a new player (v2)
@@ -71,6 +73,8 @@ function SaveSchema.defaultProfile(playerId: string): ProfileData
 		inbox = {},
 		inboxProcessedIds = {},
 		rivalRating = 0,
+		tutorialCompleted = false,
+		language = "EN",
 	}
 end
 
@@ -169,6 +173,14 @@ function SaveSchema.validate(data: any): (boolean, string?)
 		return false, "missing or invalid 'rivalRating' field"
 	end
 
+	if type(data.tutorialCompleted) ~= "boolean" then
+		return false, "missing or invalid 'tutorialCompleted' field"
+	end
+
+	if type(data.language) ~= "string" then
+		return false, "missing or invalid 'language' field"
+	end
+
 	return true, nil
 end
 
@@ -253,6 +265,16 @@ function SaveSchema.migrateV1ToV2(v1: any): ProfileData
 
 	v2.inboxProcessedIds = {}
 	v2.rivalRating = type(v1.rival_rating) == "number" and v1.rival_rating or 0
+
+	-- v1 tracked tutorial_completed; migrate it, defaulting to false
+	if type(v1.tutorial_completed) == "boolean" then
+		v2.tutorialCompleted = v1.tutorial_completed
+	else
+		v2.tutorialCompleted = false
+	end
+
+	-- v1 had no language field; default to "EN"
+	v2.language = "EN"
 
 	return v2
 end

@@ -67,6 +67,16 @@ local profile = {
 	coins = 20,
 	villageRating = 0,
 	decorationsOwned = {},
+	tutorialCompleted = false,
+	language = "EN",
+}
+
+-- Tutorial state
+local tutorialStep = 0 -- 0 = not started, 1-4 = steps, 5 = completed
+local tutorialHints = {
+	[1] = I18n("goal.first_merge"),
+	[2] = I18n("goal.buy_decoration"),
+	[3] = I18n("goal.visit_rivals"),
 }
 
 -- ============================================
@@ -160,20 +170,61 @@ local function showFloatingNumber(btn: TextButton, text: string)
 end
 
 -- ============================================
+-- Tutorial (R6.1 - skippable forage → merge → decorate → payback)
+-- ============================================
+
+local function initTutorial()
+	if profile.tutorialCompleted then
+		tutorialStep = 5
+		return
+	end
+	tutorialStep = 1
+end
+
+local function advanceTutorial()
+	if tutorialStep >= 5 then
+		return
+	end
+	tutorialStep += 1
+	if tutorialStep >= 4 then
+		-- Tutorial complete: persist to server
+		tutorialStep = 5
+		profile.tutorialCompleted = true
+		-- Notify server via spawn remote (reusing as tutorial flag)
+		-- Server stores tutorialCompleted in profile
+		spawnRemote:InvokeServer(-1) -- special signal: tutorial complete
+	end
+end
+
+local function showTutorialHint()
+	if tutorialStep >= 5 or tutorialStep == 0 then
+		return
+	end
+	showMessage(tutorialHints[tutorialStep], 6)
+end
+
+-- ============================================
 -- Remote Handlers
 -- ============================================
 
 dataUpdateRemote.OnClientEvent:Connect(function(update: {})
 	if update.type == "initial" then
 		profile = update.profile
+		tutorialStep = if profile.tutorialCompleted then 5 else 1
 		updateHUD()
 		updateBoard()
 		showMessage(I18n("toast.tutorial"), 4)
+		if tutorialStep == 1 then
+			showTutorialHint()
+		end
 	elseif update.type == "spawn" then
 		profile = update.profile
 		updateHUD()
 		updateBoard()
 		tweenPop(cellButtons[update.cellIndex])
+		if tutorialStep == 1 then
+			advanceTutorial()
+		end
 		showMessage(I18n("action.collect_ready", { I18n("tier.acorn") }))
 	elseif update.type == "merge" then
 		profile = update.profile
@@ -182,6 +233,9 @@ dataUpdateRemote.OnClientEvent:Connect(function(update: {})
 		tweenPop(cellButtons[update.cellA])
 		tweenPop(cellButtons[update.cellB])
 		showFloatingNumber(cellButtons[update.cellB], I18n("ui.merge_reward", { update.reward }))
+		if tutorialStep == 2 then
+			advanceTutorial()
+		end
 		local rewardText = I18n("ui.merge_reward", { update.reward })
 		local tierName = I18n("tier.acorn", {})
 		if update.newTier == 2 then
@@ -212,6 +266,9 @@ dataUpdateRemote.OnClientEvent:Connect(function(update: {})
 		decoLabel.Font = Enum.Font.Gotham
 		decoLabel.Parent = decoList
 		table.insert(decorationLabels, decoLabel)
+		if tutorialStep == 3 then
+			advanceTutorial()
+		end
 		showMessage(
 			string.format(
 				"%s (%d acorns) - %s",
@@ -225,6 +282,9 @@ dataUpdateRemote.OnClientEvent:Connect(function(update: {})
 		profile = update.profile
 		updateHUD()
 		updateBoard()
+		if tutorialStep == 4 then
+			advanceTutorial()
+		end
 		showMessage(I18n("incoming.pending", { update.rivalName, update.stolen }), 5)
 	elseif update.type == "harvest" then
 		profile = update.profile

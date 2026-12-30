@@ -65,6 +65,8 @@ type ProfileData = {
 	inbox: { { id: string, type: string, payload: any, ts: number } },
 	inboxProcessedIds: { string },
 	rivalRating: number,
+	tutorialCompleted: boolean,
+	language: string,
 }
 
 type StoreInterface = {
@@ -409,6 +411,8 @@ function DataStoreManager:_createDefaultProfile(playerId: string): ProfileData
 		inbox = {},
 		inboxProcessedIds = {},
 		rivalRating = 0,
+		tutorialCompleted = false,
+		language = "EN",
 	}
 end
 

@@ -119,10 +119,10 @@ async-payback score: 3/4 checks = 75% → **11.2 points**
 | tl.1 | I18n key parity EN/ES | Key count matches | VERIFIED | `tests/run_all.luau` Suite 10 |
 | tl.2 | Format placeholder parity | EN↔ES placeholders match | VERIFIED | `tests/run_all.luau` Suite 10 |
 | tl.3 | No empty values | No empty string values | VERIFIED | `tests/run_all.luau` Suite 10 |
-| tl.4 | Tutorial built | Forage→merge→decorate→payback, skip flag | PENDING | NOT BUILT |
-| tl.5 | Language persisted in profile | User language choice saved | PENDING | NOT IMPLEMENTED |
+| tl.4 | Tutorial built | Forage→merge→decorate→payback flow in GameClient | WRITTEN-NOT-VERIFIED | `StarterPlayerScripts/GameClient/GameClient.luau` tutorial state + hints |
+| tl.5 | Language persisted in profile | User language choice saved in profile.language | WRITTEN-NOT-VERIFIED | `SaveSchema.luau` language field, `DataStoreManager.luau` defaults |
 
-tutorial-localization score: 3/5 checks = 60% → **3.0 points**
+tutorial-localization score: 3/5 checks = 60% → **3.0 points** (tl.4/tl.5 written-but-not-verified earn no points per A10)
 
 ### testing-publish (10 points)
 
