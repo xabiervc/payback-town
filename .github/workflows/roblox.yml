@@ -1,0 +1,62 @@
+name: Roblox CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # --- Rojo (Roblox place builder) ---
+      - name: Install Rojo
+        run: |
+          ROJO_VERSION="7.8.1"
+          curl -sSL "https://github.com/rojo-rbx/rojo/releases/download/v${ROJO_VERSION}/rojo-${ROJO_VERSION}-linux-x86_64" -o rojo
+          chmod +x rojo
+          sudo mv rojo /usr/local/bin/rojo
+          rojo --version
+
+      # --- StyLua (Luau formatter) ---
+      - name: Install StyLua
+        run: |
+          STYLUA_VERSION="2.7.0"
+          curl -sSL "https://github.com/JohnnyMorganz/StyLua/releases/download/v${STYLUA_VERSION}/stylua-${STYLUA_VERSION}-linux-x86_64.tar.gz" -o stylua.tar.gz
+          tar -xzf stylua.tar.gz
+          chmod +x stylua
+          sudo mv stylua /usr/local/bin/stylua
+          stylua --version
+
+      # --- Lune (Luau type checker + test runner) ---
+      - name: Install Lune
+        run: |
+          LUNE_VERSION="0.11.2"
+          curl -sSL "https://github.com/lune-lune/lune/releases/download/v${LUNE_VERSION}/lune-${LUNE_VERSION}-linux-x86_64.tar.gz" -o lune.tar.gz
+          tar -xzf lune.tar.gz
+          chmod +x lune
+          sudo mv lune /usr/local/bin/lune
+          lune --version
+
+      # --- Format check (StyLua) ---
+      - name: Check Luau formatting (stylua --check)
+        working-directory: roblox
+        run: stylua --check .
+
+      # --- Type check + tests (Lune) ---
+      - name: Run Lune type check and tests
+        working-directory: roblox
+        run: lune run tests/run_all.luau
+
+      # --- Rojo build (place deserialization check) ---
+      - name: Build place with Rojo
+        working-directory: roblox
+        run: rojo build rojo.project.json --output output/PaybackTown.rbxlx
