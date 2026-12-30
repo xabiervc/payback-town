@@ -12,56 +12,78 @@ Inventory of MCP servers, local tooling, and CI infrastructure available to the 
 
 Config files: `roblox/lune.toml`, `roblox/stylua.toml`, `roblox/rojo.project.json`.
 
-## Roblox Studio MCP
+## Roblox Studio MCP (official stdio method)
 
-The official Roblox Studio MCP server (`create.roblox.com/docs/studio/mcp`) is **not connectable** from this session. It requires the repository owner to sign in to Roblox Studio Beta and grant MCP permission.
+The built-in Studio MCP server uses the **stdio transport** (not HTTP ports). On Windows the command is:
 
-### Studio executable (found)
+```
+cmd.exe /c %LOCALAPPDATA%\Roblox\mcp.bat
+```
 
-`C:\Users\Usuario\AppData\Local\Roblox\Versions\version-0f7d2691d8c34f57\RobloxStudioBeta.exe`
-- Process observed running (PID 24496, started ~13:03:47).
+`mcp.bat` launches `StudioMCP.exe` from the active Studio version folder:
 
-### Connection attempts (all failed)
+`C:\Users\Usuario\AppData\Local\Roblox\Versions\version-f5b76192db064e09\StudioMCP.exe`
 
-| Port | Result | Notes |
-|------|--------|-------|
-| 13469 | 401 Unauthorized | StudioMCP endpoint requires owner sign-in / grant |
-| 53005 | 403 Invalid Origin | WebSocket++ server, not Studio MCP |
-| 8766 | Web app | Postcard City web app (not MCP) |
-| 34872 | Rojo Live Server | rush-floor project (not MCP) |
+(older fallback: `version-0f7d2691d8c34f57`)
 
-### StudioMCP settings file
+### MCP settings (verified)
 
-`C:\Users\Usuario\AppData\Local\Roblox\AssistantSettings/12132882427.json` contains `"mcp-server": {"enabled": true}` — MCP is enabled in settings but the server still requires owner sign-in before accepting connections.
+`%LOCALAPPDATA%\Roblox\AssistantSettings\12132882427.json`:
 
-### Owner action required (documented in roblox/docs/OWNER_ACTIONS.md)
+```json
+{
+  "mcp-server": { "enabled": true },
+  "mcp-prompt-sharing": { "enabled": true }
+}
+```
 
-1. Sign in to Roblox Studio Beta (`RobloxStudioBeta.exe`).
-2. Enable MCP server access in Studio settings.
-3. Grant permission for this client to connect.
+`"mcp-server": {"enabled": true}` confirms the Studio MCP server is enabled in settings. The owner is signed in to Studio.
 
-Until connected, the following cannot be verified autonomously:
-- Data model hierarchy arrived from Rojo build
-- Studio playtest on PC and mobile
-- DataStore access from Studio (requires API access enabled too)
+### MCP tools available in this session
+
+No Roblox Studio MCP tools (e.g. `execute_luau`, `get_studio_state`, `search_game_tree`, `start_stop_play`) are registered in this session. A tool listing search returned no Roblox_Studio server. Until a Studio MCP client is connected, Studio-dependent verification (playtest, hierarchy inspection, DataStore in Studio) cannot run autonomously.
+
+### Connection steps (official, no port-probing, no credentials)
+
+Per the official documentation (`create.roblox.com/docs/studio/mcp`):
+
+1. Open Studio with the built place (`roblox/output/PaybackTown.rbxlx`).
+2. In Studio: Assistant → Manage MCP Servers (or Settings → MCP Servers) → enable "Enable Studio as MCP server".
+3. Turn on the quick-connect toggle for the client in use.
+4. Restart the client or open a NEW session in this same folder.
+5. Check the green indicator in the same panel confirming the client connected.
+
+These steps are recorded in `roblox/docs/OWNER_ACTIONS.md` with exact detail. No ports are probed and no credentials are sought. Unrelated services (Postcard City, rush-floor Rojo live server) are never touched.
+
+### Owner action required
+
+Open Studio, enable "Studio as MCP server", quick-connect the client, restart the client/new session. Until connected:
+- Data model hierarchy from Rojo build — cannot be verified autonomously
+- Studio playtest on PC and mobile — cannot be verified autonomously
+- DataStore access from Studio (also requires Studio API access enabled) — cannot be verified autonomously
 
 ## GitHub repository
 
-- Remote: `origin/main` (clean working tree)
-- Local branch: `main`
-- Recent commits are on `main`; no open PRs at the time of this inventory.
+- Remote: `origin/main` (clean working tree after push)
+- Local branch: `main`, pushed to `origin/main`
+- Remote branch `wip/r4-snapshot` also exists at `9e38f5e`
+- Recent commits are on `main`; no open PRs
 
 ## CI workflow
 
-Not yet created. Planned at `.github/workflows/roblox.yml` (Phase M, tp.2 in LEDGER). Will run:
+Created at `.github/workflows/roblox.yml` (pushed to origin/main). Runs:
 1. `stylua --check` on all `.luau` files
 2. `lune run tests/run_all.luau` (21 suites)
 3. `rojo build rojo.project.json --output ...` (Rojo deserialization check)
 
+First GitHub run not yet confirmed green (tp.2 pending).
+
 ## What requires Studio (cannot be done autonomously)
 
-Per owner instructions, work may end only when every task through R7 is VERIFIED, OWNER-ACTION (with exact steps), or BLOCKED (with documented root cause). Studio-dependent tasks are all owner-action:
+Studio-dependent tasks are OWNER-ACTION:
 - Studio playtest + screenshots (R4.4, R7.1)
 - Two-client playtest (R7.2)
 - Private experience publish (R7.2)
 - Studio API access enable (R0.6)
+
+Everything that does not need Studio (pure logic, CI, docs, spec comparison, traceability gaps, welcome gift, Golden Acorn) proceeds without Studio.

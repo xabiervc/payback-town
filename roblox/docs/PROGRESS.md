@@ -13,7 +13,7 @@ Roblox Studio / Luau port of the Payback Town merge-2 village game with daily as
 | 0.3 | API notes (API_NOTES.md) | VERIFIED | DataStoreService, localization, RemoteEvent/RemoteFunction all cited |
 | 0.4 | Risks with sources | VERIFIED | RISKS.md with Community Standards citations; go/no-go on "steal" theme |
 | 0.5 | Toolchain decision | VERIFIED | TOOLCHAIN.md; Rojo 7.8.1, StyLua 2.7.0, Lune verified installed |
-| 0.6 | Studio MCP connection | OWNER-ACTION | Studio executable found; MCP requires owner sign-in |
+| 0.6 | Studio MCP connection | OWNER-ACTION | Built-in Studio MCP via stdio (%LOCALAPPDATA%\Roblox\mcp.bat); owner must enable "Studio as MCP server" and quick-connect the client; no port-probing, no credentials |
 | 0.7 | Report format compliance | VERIFIED | 7-line report format implemented with os.exit() exit codes |
 
 ### R1 — Project Scaffold
@@ -112,3 +112,8 @@ All pure logic modules (Grid, Merge, SellValue, Combo, Steal, VillageRating, Pre
 3. Publish private experience and verify persistence (R7.4)
 4. Review DataStoreManager for UpdateAsync correctness (R3.1)
 5. Run two-client Studio playtest (R7.2)
+
+## Decisions and corrections (this session)
+
+- Unrelated services (Postcard City web app, rush-floor Rojo live server) are never probed, connected to, or interacted with. No ports are hunted and no credentials are sought. Studio MCP is connected only through the official stdio transport (%LOCALAPPDATA%\Roblox\mcp.bat).
+- R0.6 corrected: MCP does not require owner sign-in (owner is signed in); the blocker is the connection method (stdio via mcp.bat, enabled in Studio settings, client quick-connect).
