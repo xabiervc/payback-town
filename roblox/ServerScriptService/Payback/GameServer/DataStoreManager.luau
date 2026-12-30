@@ -3,19 +3,40 @@
 -- Uses UpdateAsync exclusively for atomic session lock and save operations.
 -- No GetAsync/SetAsync for shared player data.
 
-local DataStoreService = game:GetService("DataStoreService")
-local Players = game:GetService("Players")
+local function getDataStoreService()
+	return game:GetService("DataStoreService")
+end
+
+local function getPlayers()
+	return game:GetService("Players")
+end
+
+local function getReplicatedStorage()
+	return game:GetService("ReplicatedStorage")
+end
+
+local SaveSchema =
+	require(getReplicatedStorage():WaitForChild("Payback"):WaitForChild("SaveSchema"))
 
 local DataStoreManager = {}
 DataStoreManager.__index = DataStoreManager
 
--- DataStore names
-local PROFILE_STORE = DataStoreService:GetDataStore("Profile_v2")
-local LOCK_STORE = DataStoreService:GetDataStore("SessionLock_v2")
+-- DataStore names (resolved lazily via injected store or default game services)
+local PROFILE_STORE_NAME = "Profile_v2"
+local PROFILE_STORE_BAK_NAME = "Profile_v2_bak"
+local LOCK_STORE_NAME = "SessionLock_v2"
 
 -- Session lock TTL in seconds
 local LOCK_TTL_SECONDS = 30
 local SAVE_INTERVAL_SECONDS = 60 -- autosave interval
+
+-- Max consecutive autosave failures before giving up on a player (budget protection)
+local MAX_AUTOSAVE_FAILURES = 5
+
+-- NOTE on UpdateAsync synchrony: Roblox DataStoreService methods are synchronous
+-- in Studio/Server Luau (they block until complete). If the runtime changes to
+-- Promise-based UpdateAsync, this file must await the promise before clearing
+-- the dirty flag. See roblox/docs/R3_SERVER_REVIEW.md finding F1.
 
 type ProfileData = {
 	version: number,
@@ -77,13 +98,30 @@ function MockStore:RemoveAsync(key: string): boolean
 	return true
 end
 
-function DataStoreManager.new(store: StoreInterface?): DataStoreManager
+function DataStoreManager.new(
+	dataStoreService: any,
+	players: any,
+	store: StoreInterface
+): DataStoreManager
 	local self = setmetatable({}, DataStoreManager)
-	self._store = store or PROFILE_STORE
-	self._lockStore = store and MockStore.new() or LOCK_STORE
+
+	-- Resolve services: injected params first, then game services (Studio)
+	local dss = dataStoreService or getDataStoreService()
+	local plrs = players or getPlayers()
+
+	-- Resolve DataStore objects
+	local profileStore = dss:GetDataStore(PROFILE_STORE_NAME)
+	local profileStoreBak = dss:GetDataStore(PROFILE_STORE_BAK_NAME)
+	local lockStore = dss:GetDataStore(LOCK_STORE_NAME)
+
+	self._store = store or profileStore
+	self._storeBak = profileStoreBak
+	self._lockStore = store and MockStore.new() or lockStore
+	self._players = plrs
 	self._profiles = {} -- [playerId] = ProfileData
 	self._dirty = {} -- [playerId] = true
 	self._saveConnections = {}
+	self._autosaveFailures = {} -- [playerId] = consecutive failure count
 	return self
 end
 
@@ -135,14 +173,47 @@ function DataStoreManager:loadProfile(player: Player): ProfileData?
 	end)
 
 	if not ok then
-		warn(string.format("DataStoreManager: load failed for %s", playerId))
-		self:_releaseLock(playerId)
-		return nil
+		-- Primary load failed: try backup store
+		local ok2, data2 = pcall(function()
+			return self._storeBak:GetAsync(playerId)
+		end)
+		if ok2 and data2 ~= nil then
+			data = data2
+			warn(string.format("DataStoreManager: loaded %s from backup store", playerId))
+		else
+			warn(string.format("DataStoreManager: load failed for %s", playerId))
+			self:_releaseLock(playerId)
+			return nil
+		end
 	end
 
 	if data == nil then
 		-- New player - create default profile
 		data = self:_createDefaultProfile(playerId)
+	else
+		-- Validate schema; migrate v1 → v2 if needed; fall back to default if invalid
+		local valid, err = SaveSchema.validate(data)
+		if not valid then
+			warn(
+				string.format(
+					"DataStoreManager: invalid schema for %s: %s — attempting migration",
+					playerId,
+					tostring(err)
+				)
+			)
+			data = SaveSchema.migrateV1ToV2(data)
+			local valid2, err2 = SaveSchema.validate(data)
+			if not valid2 then
+				warn(
+					string.format(
+						"DataStoreManager: migration failed for %s: %s — using default profile",
+						playerId,
+						tostring(err2)
+					)
+				)
+				data = self:_createDefaultProfile(playerId)
+			end
+		end
 	end
 
 	self._profiles[playerId] = data
@@ -178,7 +249,12 @@ function DataStoreManager:saveProfile(player: Player): boolean
 	end)
 
 	if ok and result ~= nil then
+		-- Also write to backup store for corruption recovery
+		pcall(function()
+			self._storeBak:SetAsync(playerId, profile)
+		end)
 		self._dirty[playerId] = false
+		self._autosaveFailures[playerId] = 0
 		return true
 	end
 
@@ -245,12 +321,28 @@ function DataStoreManager:_createDefaultProfile(playerId: string): ProfileData
 	}
 end
 
--- Autosave all dirty profiles
+-- Autosave all dirty profiles with per-player failure budget
 function DataStoreManager:autosave()
 	for playerId, _ in pairs(self._dirty) do
-		local player = Players:FindFirstChild(playerId)
+		local failures = self._autosaveFailures[playerId] or 0
+		if failures >= MAX_AUTOSAVE_FAILURES then
+			-- Stop retrying this player to protect DataStore budget
+			continue
+		end
+		local player = self._players:FindFirstChild(playerId)
 		if player then
-			self:saveProfile(player)
+			local ok = self:saveProfile(player)
+			if not ok then
+				self._autosaveFailures[playerId] = failures + 1
+				warn(
+					string.format(
+						"DataStoreManager: autosave failure %d/%d for %s",
+						self._autosaveFailures[playerId],
+						MAX_AUTOSAVE_FAILURES,
+						playerId
+					)
+				)
+			end
 		end
 	end
 end
@@ -258,7 +350,7 @@ end
 -- BindToClose: flush all pending saves
 function DataStoreManager:flushAll()
 	for playerId, profile in pairs(self._profiles) do
-		local player = Players:FindFirstChild(playerId)
+		local player = self._players:FindFirstChild(playerId)
 		if player then
 			self:saveProfile(player)
 		end
