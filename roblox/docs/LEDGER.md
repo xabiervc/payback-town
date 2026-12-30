@@ -97,9 +97,9 @@ server+persistence score: 4/5 checks = 80% → **16 points**
 | ui.3 | Decoration panel visible | Purchased items appear in hollow panel | WRITTEN-NOT-VERIFIED | `StarterGui/PaybackUI/UIBuilder.luau` + client |
 | ui.4 | Studio playtest verified | Open place, run loop | PENDING | NOT RUN |
 | ui.5 | Touch targets ≥ 48px, safe areas | Mobile responsive | PENDING | NOT CHECKED |
-| ui.6 | I18n lint script | Fails on hardcoded text literals | PENDING | NOT WRITTEN |
+| ui.6 | I18n lint script | Fails on hardcoded text literals | VERIFIED | `tools/i18n_lint.ps1` (proven: detects violation, passes on clean code) |
 
-ui score: 0/6 checks verified = 0% → **0 points** (written-but-not-verified earns no points per A10)
+ui score: 1/6 checks verified = 16.7% → **4.2 points**
 
 ### async-payback (15 points)
 
@@ -142,15 +142,15 @@ testing-publish score: 1/4 checks = 25% → **2.5 points**
 | spec | 5 | 5.0 |
 | pure-logic | 20 | 9.5 |
 | server+persistence | 20 | 16.0 |
-| ui | 25 | 0 |
+| ui | 25 | 4.2 |
 | async-payback | 15 | 0 |
 | tutorial-localization | 5 | 3.0 |
 | testing-publish | 10 | 2.5 |
-| **Total** | **100** | **36.0** |
+| **Total** | **100** | **40.2** |
 
-**Current percentage: 36.0/100 = 36.0%**
+**Current percentage: 40.2/100 = 40.2%**
 
-spec increased from 2.5 to 5.0 (spec.2 VERIFIED). pure-logic increased from 8.2 to 9.5 (pl.17/pl.18 VERIFIED, T3 SpecVsConfig VERIFIED). server+persistence increased from 12 to 16 (sp.4 SnapshotDiff VERIFIED). Combined: 32.0% → 36.0%.
+spec increased from 2.5 to 5.0 (spec.2 VERIFIED). pure-logic increased from 8.2 to 9.5 (pl.17/pl.18 VERIFIED, T3 SpecVsConfig VERIFIED). server+persistence increased from 12 to 16 (sp.4 SnapshotDiff VERIFIED). ui increased from 0 to 4.2 (ui.6 I18n lint VERIFIED). Combined: 36.0% → 40.2%.
 
 ## Stop Condition Tracking
 
@@ -159,7 +159,7 @@ Per owner instructions: may end only when every task through R7 is VERIFIED, OWN
 - spec: ⬜ COMPLETE (5.0/5)
 - pure-logic: ⬜ PARTIAL (9.5/20)
 - server+persistence: ⬜ PARTIAL (16.0/20)
-- ui: ⬜ PENDING (0/25)
+- ui: ⬜ PARTIAL (4.2/25)
 - async-payback: ⬜ PENDING (0/15)
 - tutorial-localization: ⬜ PARTIAL (3.0/5)
 - testing-publish: ⬜ PARTIAL (2.5/10)
