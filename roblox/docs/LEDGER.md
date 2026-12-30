@@ -24,9 +24,9 @@ Per A10: scaffolding, docs, and tooling earn no points. A task counts only when 
 | # | Task | Check | Status | Evidence |
 |---|------|-------|--------|----------|
 | spec.1 | 11 machine-readable spec tables exist | `roblox/spec/` contains economy.json, tier_table.json, i18n_en.json, i18n_es.json, achievements.json, missions.json, pets.json, seasonal.json, rivals.json, decorations.json, prestige.json | VERIFIED | `ls roblox/spec/` |
-| spec.2 | validate_spec.ps1 passes | Script runs without errors | WRITTEN-NOT-VERIFIED | `roblox/spec/validate_spec.ps1` |
+| spec.2 | validate_spec.ps1 passes | Script runs without errors; fails on altered steal_max (exit 1), passes after restore (exit 0) | VERIFIED | `roblox/spec/validate_spec.ps1` (run from repo root) |
 
-spec score: 1/2 checks = 50% → **2.5 points**
+spec score: 2/2 checks = 100% → **5 points**
 
 ### pure-logic (20 points)
 
@@ -48,8 +48,8 @@ spec score: 1/2 checks = 50% → **2.5 points**
 | pl.14 | SaveSchema module | v2 schema, v1→v2 migration | VERIFIED | `ReplicatedStorage/Payback/SaveSchema.luau` |
 | pl.15 | Fuzz test | 5000 iterations, seed 1798423902 | VERIFIED | `tests/run_all.luau` Suite 16 |
 | pl.16 | Mutation proofs | 5 critical boundary rules | VERIFIED | `tests/run_all.luau` Suites M1-M5 |
-| pl.17 | Welcome gift rule (+50 acorns once) | Ported from Godot `claim_welcome_gift_if_needed` | PENDING | NOT PORTED |
-| pl.18 | Golden Acorn harvest rule | tier-6 collect frees cell, pays sell_value×2 | PENDING | NOT PORTED |
+| pl.17 | Welcome gift rule (+50 acorns once) | Ported from Godot `claim_welcome_gift_if_needed` | VERIFIED | `tests/run_all.luau` Suite 17 |
+| pl.18 | Golden Acorn harvest rule | tier-6 collect frees cell, pays sell_value×2 | VERIFIED | `tests/run_all.luau` Suite 18 |
 | pl.19 | try_daily_payback cooldown | Godot test has no Luau counterpart | PENDING | `roblox/docs/R2_TRACEABILITY_TABLE.md` GAP |
 | pl.20 | adopt_pet checks cost | Godot test has no Luau counterpart | PENDING | `roblox/docs/R2_TRACEABILITY_TABLE.md` GAP |
 | pl.21 | set_active_pet rejects unowned pet | Godot test has no Luau counterpart | PENDING | `roblox/docs/R2_TRACEABILITY_TABLE.md` GAP |
@@ -72,7 +72,7 @@ spec score: 1/2 checks = 50% → **2.5 points**
 | pl.38 | Save robustness (atomic, .bak, corruption) (demo flow) | Godot test has no Luau counterpart | PENDING | `roblox/docs/R2_TRACEABILITY_TABLE.md` GAP |
 | pl.39 | Empty/truncated save → defaults (demo flow) | Godot test has no Luau counterpart | PENDING | `roblox/docs/R2_TRACEABILITY_TABLE.md` GAP |
 
-pure-logic score: 16/39 checks = 41.0% → **8.2 points**
+pure-logic score: 18/39 checks = 46.2% → **9.2 points**
 
 Note: `roblox/docs/R2_TRACEABILITY_TABLE.md` summary states 19 GAPs; explicit GAP entries listed above total 21 (pl.19–pl.39). All 21 explicit entries are tracked so none are lost; the summary discrepancy is carried over, not re-verified.
 
@@ -139,18 +139,18 @@ testing-publish score: 1/4 checks = 25% → **2.5 points**
 
 | Block | Weight | Points Earned |
 |-------|--------|---------------|
-| spec | 5 | 2.5 |
-| pure-logic | 20 | 8.2 |
+| spec | 5 | 5.0 |
+| pure-logic | 20 | 9.2 |
 | server+persistence | 20 | 0 |
 | ui | 25 | 0 |
 | async-payback | 15 | 0 |
 | tutorial-localization | 5 | 3.0 |
 | testing-publish | 10 | 2.5 |
-| **Total** | **100** | **16.2** |
+| **Total** | **100** | **19.7** |
 
-**Current percentage: 16.2/100 = 16.2%**
+**Current percentage: 19.7/100 = 19.7%**
 
-The percentage decreased from the previously reported 25.8% because the 21 traceability-gap checks (pl.19–pl.39) were added to the pure-logic block as pending checks, revealing that pure logic is not 88.9% complete. This is the honest A10 recomputation: points are proportional to acceptance checks executed.
+spec increased from 2.5 to 5.0 (spec.2 now VERIFIED). pure-logic increased from 8.2 to 9.2 (pl.17 and pl.18 now VERIFIED: WelcomeGift and Harvest suites pass). Combined with spec increase, percentage moved from 18.7% to 19.7%.
 
 ## Stop Condition Tracking
 
@@ -168,8 +168,8 @@ Per owner instructions: may end only when every task through R7 is VERIFIED, OWN
 
 | Item | Block | Detail |
 |------|-------|--------|
-| Enable Studio as MCP server and quick-connect client | testing-publish | Studio MCP uses stdio via %LOCALAPPDATA%\Roblox\mcp.bat; owner enables "Studio as MCP server" and quick-connects the client (see roblox/docs/MCP_INVENTORY.md) |
-| Publish private experience and verify persistence | testing-publish | Owner publishes to Roblox |
+| Run end-to-end playtest on PC and mobile (Studio MCP connected) | testing-publish | Owner runs Studio with MCP enabled; two-client test for payback inbox |
+| Publish private experience and verify persistence | testing-publish | Owner publishes to Roblox as private experience |
 
 ## Evidence
 
