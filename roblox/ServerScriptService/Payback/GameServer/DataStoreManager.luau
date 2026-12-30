@@ -17,6 +17,12 @@ end
 
 local SaveSchema =
 	require(getReplicatedStorage():WaitForChild("Payback"):WaitForChild("SaveSchema"))
+local Inbox = require(
+	getReplicatedStorage():WaitForChild("Payback"):WaitForChild("GameLogic"):WaitForChild("Inbox")
+)
+local Rivals = require(
+	getReplicatedStorage():WaitForChild("Payback"):WaitForChild("GameLogic"):WaitForChild("Rivals")
+)
 
 local DataStoreManager = {}
 DataStoreManager.__index = DataStoreManager
@@ -56,6 +62,9 @@ type ProfileData = {
 	processedActionIds: { string },
 	villageName: string,
 	welcomeGiftClaimed: boolean,
+	inbox: { { id: string, type: string, payload: any, ts: number } },
+	inboxProcessedIds: { string },
+	rivalRating: number,
 }
 
 type StoreInterface = {
@@ -279,6 +288,85 @@ function DataStoreManager:setProfile(playerId: string, profile: ProfileData)
 	self._dirty[playerId] = true
 end
 
+-- Atomically append an inbox action to a player's stored profile via UpdateAsync.
+-- Works whether or not the player is online. Dedupes by action id.
+function DataStoreManager:addInboxAction(
+	playerId: string,
+	action: { id: string, type: string, payload: any, ts: number }
+): boolean
+	local profile = self._profiles[playerId]
+	if profile then
+		-- Player online: modify in-memory profile, mark dirty
+		if
+			not Inbox.isActionProcessed(profile, action.id)
+			and not Inbox.isActionPending(profile, action.id)
+		then
+			table.insert(profile.inbox, action)
+			self._dirty[playerId] = true
+		end
+		return true
+	end
+
+	-- Player offline: use UpdateAsync to atomically append to stored profile
+	local ok, result = pcall(function()
+		return self._store:UpdateAsync(playerId, function(current)
+			if current == nil then
+				return nil -- no profile to add to
+			end
+			-- Dedup: skip if already processed or pending
+			if
+				Inbox.isActionProcessed(current, action.id) or Inbox.isActionPending(current, action.id)
+			then
+				return current
+			end
+			-- Evict oldest if at capacity (use default max 50)
+			local maxSize = 50
+			while #current.inbox >= maxSize do
+				table.remove(current.inbox, 1)
+			end
+			table.insert(current.inbox, action)
+			return current
+		end)
+	end)
+
+	if not ok then
+		warn(string.format("DataStoreManager: addInboxAction failed for %s", playerId))
+		return false
+	end
+	return true
+end
+
+-- Process all pending inbox actions for a player's profile.
+-- Applies payback actions (adds coins), marks action IDs as processed.
+-- Returns the number of actions processed.
+function DataStoreManager:processInbox(playerId: string): number
+	local profile = self._profiles[playerId]
+	if not profile then
+		return 0
+	end
+
+	local pending = Inbox.getUnprocessedActions(profile)
+	local processed = 0
+
+	for _, action in ipairs(pending) do
+		if action.type == "payback" then
+			local payload = action.payload :: any
+			local amount = type(payload.amount) == "number" and payload.amount or 0
+			if amount > 0 then
+				profile.coins += amount
+			end
+		end
+		Inbox.markProcessed(profile, action.id)
+		processed += 1
+	end
+
+	if processed > 0 then
+		self._dirty[playerId] = true
+	end
+
+	return processed
+end
+
 -- Release session lock and save
 function DataStoreManager:releasePlayer(player: Player)
 	local playerId = tostring(player.UserId)
@@ -318,6 +406,9 @@ function DataStoreManager:_createDefaultProfile(playerId: string): ProfileData
 		processedActionIds = {},
 		villageName = "Your Hollow",
 		welcomeGiftClaimed = false,
+		inbox = {},
+		inboxProcessedIds = {},
+		rivalRating = 0,
 	}
 end
 

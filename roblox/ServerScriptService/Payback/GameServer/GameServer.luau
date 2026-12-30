@@ -136,6 +136,17 @@ function GameServer:onPlayerAdded(player: Player)
 		joinedAt = os.time(),
 	}
 
+	-- Process pending inbox actions (payback visits received while offline)
+	local processed = dataStoreManager:processInbox(tostring(player.UserId))
+	if processed > 0 then
+		dataStoreManager:markDirty(player)
+		NetworkFolder.DataUpdate:FireClient(player, {
+			type = "inbox_processed",
+			processed = processed,
+			profile = profile,
+		})
+	end
+
 	-- Welcome gift: grant +50 acorns once on first join (idempotent).
 	local welcomeResult = WelcomeGift.grant(profile :: any)
 	if welcomeResult.coinsGranted > 0 then
@@ -328,42 +339,60 @@ function GameServer:handlePaybackVisit(player: Player, rivalId: string)
 		return { success = false, message = "Invalid rival id" }
 	end
 
-	local profile = dataStoreManager:getProfile(tostring(player.UserId))
+	local thiefId = tostring(player.UserId)
+	local profile = dataStoreManager:getProfile(thiefId)
 	if not profile then
 		return { success = false, message = "Profile not loaded" }
 	end
 
-	-- EconomyConfig for rival data and steal formula
+	-- Rival data from EconomyConfig
 	local EconomyConfig = require(
 		ReplicatedStorage:WaitForChild("Payback"):WaitForChild("Config"):WaitForChild("EconomyConfig")
 	)
 	local rivals = EconomyConfig.rivals
 
-	local rival = nil
-	for _, r in ipairs(rivals) do
-		if r.id == rivalId then
-			rival = r
-			break
-		end
-	end
-
+	local rival = Rivals.getRivalById(rivals :: any, rivalId)
 	if not rival then
 		return { success = false, message = "Rival not found" }
 	end
 
-	-- Steal: roll(3-8) + rival.rating/20, clamped 1-20
-	local roll = math.random(3, 8)
-	local stolen = math.max(1, math.min(20, roll + math.floor(rival.rating / 20)))
+	-- Steal: server-computed, clamped 1-20 (pet bonus from squirrel = +1)
+	local petBonus = 0
+	-- TODO: check active pet for payback_bonus
+	local stolen = Rivals.computeSteal(rival.rating, profile.rivalRating or 0, petBonus)
 	profile.coins += stolen
 	dataStoreManager:markDirty(player)
 
-	-- Replicate update
+	-- Create idempotent payback action for the rival's inbox (async, applied when rival joins/saves)
+	local actionId = "payback_"
+		.. thiefId
+		.. "_"
+		.. tostring(os.time())
+		.. "_"
+		.. tostring(math.random(1000, 9999))
+	local paybackAction = {
+		id = actionId,
+		type = "payback",
+		payload = {
+			from = thiefId,
+			fromName = player.Name,
+			amount = stolen,
+			rivalId = rivalId,
+		},
+		ts = os.time(),
+	}
+
+	-- Append to rival's inbox via UpdateAsync (works even if rival is offline)
+	local inboxOk = dataStoreManager:addInboxAction(rival.id, paybackAction)
+
+	-- Replicate update to thief
 	NetworkFolder.DataUpdate:FireClient(player, {
 		type = "payback_visit",
 		rivalId = rivalId,
 		rivalName = rival.name,
 		stolen = stolen,
 		profile = profile,
+		inboxDelivered = inboxOk,
 	})
 
 	return {
@@ -371,6 +400,7 @@ function GameServer:handlePaybackVisit(player: Player, rivalId: string)
 		message = string.format("Visited %s and acquired %d acorns!", rival.name, stolen),
 		stolen = stolen,
 		rivalName = rival.name,
+		inboxDelivered = inboxOk,
 	}
 end
 
