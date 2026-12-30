@@ -50,8 +50,31 @@ spec score: 1/2 checks = 50% → **2.5 points**
 | pl.16 | Mutation proofs | 5 critical boundary rules | VERIFIED | `tests/run_all.luau` Suites M1-M5 |
 | pl.17 | Welcome gift rule (+50 acorns once) | Ported from Godot `claim_welcome_gift_if_needed` | PENDING | NOT PORTED |
 | pl.18 | Golden Acorn harvest rule | tier-6 collect frees cell, pays sell_value×2 | PENDING | NOT PORTED |
+| pl.19 | try_daily_payback cooldown | Godot test has no Luau counterpart | PENDING | `roblox/docs/R2_TRACEABILITY_TABLE.md` GAP |
+| pl.20 | adopt_pet checks cost | Godot test has no Luau counterpart | PENDING | `roblox/docs/R2_TRACEABILITY_TABLE.md` GAP |
+| pl.21 | set_active_pet rejects unowned pet | Godot test has no Luau counterpart | PENDING | `roblox/docs/R2_TRACEABILITY_TABLE.md` GAP |
+| pl.22 | get_pet_bonus stacks | Godot test has no Luau counterpart | PENDING | `roblox/docs/R2_TRACEABILITY_TABLE.md` GAP |
+| pl.23 | Coins >= 0 (fuzz invariant) | Godot test has no Luau counterpart | PENDING | `roblox/docs/R2_TRACEABILITY_TABLE.md` GAP |
+| pl.24 | pets_owned contains valid IDs (fuzz invariant) | Godot test has no Luau counterpart | PENDING | `roblox/docs/R2_TRACEABILITY_TABLE.md` GAP |
+| pl.25 | active_pet_id in pets_owned (fuzz invariant) | Godot test has no Luau counterpart | PENDING | `roblox/docs/R2_TRACEABILITY_TABLE.md` GAP |
+| pl.26 | Action queue UUID dedupe (e2e social) | Godot test has no Luau counterpart | PENDING | `roblox/docs/R2_TRACEABILITY_TABLE.md` GAP |
+| pl.27 | Action queue flush (e2e social) | Godot test has no Luau counterpart | PENDING | `roblox/docs/R2_TRACEABILITY_TABLE.md` GAP |
+| pl.28 | Mock SupabaseClient offline fallback (e2e social) | Godot test has no Luau counterpart | PENDING | `roblox/docs/R2_TRACEABILITY_TABLE.md` GAP |
+| pl.29 | SupabaseClient RPC not found (e2e social) | Godot test has no Luau counterpart | PENDING | `roblox/docs/R2_TRACEABILITY_TABLE.md` GAP |
+| pl.30 | Live two-anonymous-profile test (e2e social) | Godot test has no Luau counterpart | PENDING | `roblox/docs/R2_TRACEABILITY_TABLE.md` GAP |
+| pl.31 | rivals structure (schema validation) | Godot test has no Luau counterpart | PENDING | `roblox/docs/R2_TRACEABILITY_TABLE.md` GAP |
+| pl.32 | save version (schema validation) | Godot test has no Luau counterpart | PENDING | `roblox/docs/R2_TRACEABILITY_TABLE.md` GAP |
+| pl.33 | Daily payback + cooldown (demo flow) | Godot test has no Luau counterpart | PENDING | `roblox/docs/R2_TRACEABILITY_TABLE.md` GAP |
+| pl.34 | Leaderboard ranking (demo flow) | Godot test has no Luau counterpart | PENDING | `roblox/docs/R2_TRACEABILITY_TABLE.md` GAP |
+| pl.35 | Discoveries catalog (demo flow) | Godot test has no Luau counterpart | PENDING | `roblox/docs/R2_TRACEABILITY_TABLE.md` GAP |
+| pl.36 | v1 → v2 save migration (demo flow) | Godot test has no Luau counterpart | PENDING | `roblox/docs/R2_TRACEABILITY_TABLE.md` GAP |
+| pl.37 | Pet adoption + activation + persistence (demo flow) | Godot test has no Luau counterpart | PENDING | `roblox/docs/R2_TRACEABILITY_TABLE.md` GAP |
+| pl.38 | Save robustness (atomic, .bak, corruption) (demo flow) | Godot test has no Luau counterpart | PENDING | `roblox/docs/R2_TRACEABILITY_TABLE.md` GAP |
+| pl.39 | Empty/truncated save → defaults (demo flow) | Godot test has no Luau counterpart | PENDING | `roblox/docs/R2_TRACEABILITY_TABLE.md` GAP |
 
-pure-logic score: 16/18 checks = 88.9% → **17.8 points**
+pure-logic score: 16/39 checks = 41.0% → **8.2 points**
+
+Note: `roblox/docs/R2_TRACEABILITY_TABLE.md` summary states 19 GAPs; explicit GAP entries listed above total 21 (pl.19–pl.39). All 21 explicit entries are tracked so none are lost; the summary discrepancy is carried over, not re-verified.
 
 ### server+persistence (20 points)
 
@@ -106,7 +129,7 @@ tutorial-localization score: 3/5 checks = 60% → **3.0 points**
 | # | Task | Check | Status | Evidence |
 |---|------|-------|--------|----------|
 | tp.1 | Lune test suites | 21 suites pass, exit 0 | VERIFIED | `lune run tests/run_all.luau` |
-| tp.2 | CI workflow | `.github/workflows/roblox.yml` runs StyLua, lint, tests | PENDING | NOT CREATED |
+| tp.2 | CI workflow | `.github/workflows/roblox.yml` runs StyLua, lint, tests | WRITTEN-NOT-VERIFIED | `.github/workflows/roblox.yml` created; first GitHub run not yet confirmed green |
 | tp.3 | Studio verification | Playtest, screenshots, console output | PENDING | NOT RUN |
 | tp.4 | Secret scan | No secrets in repo | PENDING | NOT RUN |
 
@@ -117,22 +140,24 @@ testing-publish score: 1/4 checks = 25% → **2.5 points**
 | Block | Weight | Points Earned |
 |-------|--------|---------------|
 | spec | 5 | 2.5 |
-| pure-logic | 20 | 17.8 |
+| pure-logic | 20 | 8.2 |
 | server+persistence | 20 | 0 |
 | ui | 25 | 0 |
 | async-payback | 15 | 0 |
 | tutorial-localization | 5 | 3.0 |
 | testing-publish | 10 | 2.5 |
-| **Total** | **100** | **25.8** |
+| **Total** | **100** | **16.2** |
 
-**Current percentage: 25.8/100 = 25.8%**
+**Current percentage: 16.2/100 = 16.2%**
+
+The percentage decreased from the previously reported 25.8% because the 21 traceability-gap checks (pl.19–pl.39) were added to the pure-logic block as pending checks, revealing that pure logic is not 88.9% complete. This is the honest A10 recomputation: points are proportional to acceptance checks executed.
 
 ## Stop Condition Tracking
 
 Per owner instructions: may end only when every task through R7 is VERIFIED, OWNER-ACTION (with exact steps), or BLOCKED (with documented root cause).
 
 - spec: ⬜ PARTIAL (2.5/5)
-- pure-logic: ⬜ PARTIAL (17.8/20)
+- pure-logic: ⬜ PARTIAL (8.2/20)
 - server+persistence: ⬜ PENDING (0/20)
 - ui: ⬜ PENDING (0/25)
 - async-payback: ⬜ PENDING (0/15)
@@ -143,7 +168,7 @@ Per owner instructions: may end only when every task through R7 is VERIFIED, OWN
 
 | Item | Block | Detail |
 |------|-------|--------|
-| Sign in to Studio and verify MCP connection | testing-publish | Studio executable found; MCP connection requires owner sign-in (exact error not yet observed — S1 will attempt) |
+| Enable Studio as MCP server and quick-connect client | testing-publish | Studio MCP uses stdio via %LOCALAPPDATA%\Roblox\mcp.bat; owner enables "Studio as MCP server" and quick-connects the client (see roblox/docs/MCP_INVENTORY.md) |
 | Publish private experience and verify persistence | testing-publish | Owner publishes to Roblox |
 
 ## Evidence
