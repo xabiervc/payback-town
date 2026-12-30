@@ -124,4 +124,39 @@ EconomyConfig.caps = {
 	stealMax = 20,
 }
 
+EconomyConfig.rivals = {
+	{
+		id = "hazel",
+		name = "Hazel's Hollow",
+		rating = 40,
+		score = 8,
+		trait = "Feisty Competitor",
+		retaliation = 0.50,
+	},
+	{
+		id = "pip",
+		name = "Pip's Pinecraft",
+		rating = 28,
+		score = 5,
+		trait = "Quiet Hoarder",
+		retaliation = 0.30,
+	},
+	{
+		id = "mossy",
+		name = "Mossy's Burrow",
+		rating = 55,
+		score = 12,
+		trait = "Master Builder",
+		retaliation = 0.60,
+	},
+	{
+		id = "juniper",
+		name = "Juniper Junction",
+		rating = 34,
+		score = 3,
+		trait = "Cunning Trickster",
+		retaliation = 0.40,
+	},
+}
+
 return EconomyConfig

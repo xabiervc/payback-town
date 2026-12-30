@@ -43,6 +43,9 @@ type ProfileData = {
 	processedActionIds: { string },
 	villageName: string,
 	welcomeGiftClaimed: boolean,
+	inbox: { { id: string, type: string, payload: any, ts: number } },
+	inboxProcessedIds: { string },
+	rivalRating: number,
 }
 
 -- Create a default profile for a new player (v2)
@@ -65,6 +68,9 @@ function SaveSchema.defaultProfile(playerId: string): ProfileData
 		processedActionIds = {},
 		villageName = "Your Hollow",
 		welcomeGiftClaimed = false,
+		inbox = {},
+		inboxProcessedIds = {},
+		rivalRating = 0,
 	}
 end
 
@@ -151,6 +157,18 @@ function SaveSchema.validate(data: any): (boolean, string?)
 		return false, "missing or invalid 'welcomeGiftClaimed' field"
 	end
 
+	if type(data.inbox) ~= "table" then
+		return false, "missing or invalid 'inbox' field"
+	end
+
+	if type(data.inboxProcessedIds) ~= "table" then
+		return false, "missing or invalid 'inboxProcessedIds' field"
+	end
+
+	if type(data.rivalRating) ~= "number" then
+		return false, "missing or invalid 'rivalRating' field"
+	end
+
 	return true, nil
 end
 
@@ -217,6 +235,24 @@ function SaveSchema.migrateV1ToV2(v1: any): ProfileData
 	else
 		v2.welcomeGiftClaimed = false
 	end
+
+	-- v1 had incoming_payback_pending/incoming_payback_from/incoming_payback_amount;
+	-- v2 uses the inbox array. Migrate any pending payback as a single inbox action.
+	if type(v1.incoming_payback_pending) == "boolean" and v1.incoming_payback_pending == true then
+		local action = {
+			id = "migrated_" .. (v1.player_id or "unknown") .. "_" .. tostring(os.time()),
+			type = "payback",
+			payload = {
+				from = v1.incoming_payback_from or "unknown",
+				amount = v1.incoming_payback_amount or 0,
+			},
+			ts = v1.last_save_unix or os.time(),
+		}
+		table.insert(v2.inbox, action)
+	end
+
+	v2.inboxProcessedIds = {}
+	v2.rivalRating = type(v1.rival_rating) == "number" and v1.rival_rating or 0
 
 	return v2
 end

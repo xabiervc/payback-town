@@ -23,6 +23,8 @@
           "WelcomeGift.luau": {"$path": "ReplicatedStorage/Payback/GameLogic/WelcomeGift.luau"},
           "Harvest.luau": {"$path": "ReplicatedStorage/Payback/GameLogic/Harvest.luau"},
           "SnapshotDiff.luau": {"$path": "ReplicatedStorage/Payback/GameLogic/SnapshotDiff.luau"},
+          "Rivals.luau": {"$path": "ReplicatedStorage/Payback/GameLogic/Rivals.luau"},
+          "Inbox.luau": {"$path": "ReplicatedStorage/Payback/GameLogic/Inbox.luau"},
           "Missions.luau": {"$path": "ReplicatedStorage/Payback/GameLogic/Missions.luau"},
           "Achievements.luau": {"$path": "ReplicatedStorage/Payback/GameLogic/Achievements.luau"}
         },
