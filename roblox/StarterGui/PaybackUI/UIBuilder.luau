@@ -227,6 +227,16 @@ function UIBuilder.build(playerGui: ScreenGui)
 	)
 	forageBtn.Name = "ForageButton"
 
+	local collectBtn = createButton(
+		buttonContainer,
+		UDim2.new(0.25, -10, 0, 48),
+		UDim2.new(0.333, 0, 0, 20),
+		I18n("collect.golden_acorn"),
+		Color3.fromRGB(255, 215, 0),
+		Color3.fromRGB(0, 0, 0)
+	)
+	collectBtn.Name = "CollectButton"
+
 	local mergeBtn = createButton(
 		buttonContainer,
 		UDim2.new(0.25, -10, 0, 48),
@@ -288,6 +298,7 @@ function UIBuilder.build(playerGui: ScreenGui)
 		coinsLabel = coinsLabel,
 		ratingLabel = ratingLabel,
 		forageBtn = forageBtn,
+		collectBtn = collectBtn,
 		mergeBtn = mergeBtn,
 		decorBtn = decorBtn,
 		rivalBtn = rivalBtn,

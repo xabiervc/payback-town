@@ -35,6 +35,8 @@ local SellValue = require("../ReplicatedStorage/Payback/GameLogic/SellValue")
 local Combo = require("../ReplicatedStorage/Payback/GameLogic/Combo")
 local Steal = require("../ReplicatedStorage/Payback/GameLogic/Steal")
 local VillageRating = require("../ReplicatedStorage/Payback/GameLogic/VillageRating")
+local WelcomeGift = require("../ReplicatedStorage/Payback/GameLogic/WelcomeGift")
+local Harvest = require("../ReplicatedStorage/Payback/GameLogic/Harvest")
 local Prestige = require("../ReplicatedStorage/Payback/GameLogic/Prestige")
 local Energy = require("../ReplicatedStorage/Payback/GameLogic/Energy")
 local DecorationShop = require("../ReplicatedStorage/Payback/GameLogic/DecorationShop")
@@ -311,6 +313,51 @@ runSuite("Achievements", function()
 	local unlockResult = Achievements.checkUnlock(state, defs[1])
 	assertEqual(#unlockResult.unlocked, 1, "achievement unlocked")
 	assertEqual(Achievements.isUnlocked(state, "first_merge"), true, "marked as unlocked")
+end)
+
+-- ============================================
+-- Suite 17: WelcomeGift (+50 acorns, once)
+-- ============================================
+runSuite("WelcomeGift", function()
+	local profile = { coins = 20, welcomeGiftClaimed = false }
+
+	local result = WelcomeGift.grant(profile)
+	assertEqual(result.coinsGranted, 50, "welcome gift grants 50 acorns")
+	assertEqual(profile.coins, 70, "profile coins increased by 50")
+	assertEqual(profile.welcomeGiftClaimed, true, "welcome gift marked claimed")
+
+	-- Second grant: idempotent, no extra coins
+	local result2 = WelcomeGift.grant(profile)
+	assertEqual(result2.coinsGranted, 0, "second grant gives 0 coins")
+	assertEqual(profile.coins, 70, "profile coins unchanged on second grant")
+	assertEqual(profile.welcomeGiftClaimed, true, "still marked claimed")
+end)
+
+-- ============================================
+-- Suite 18: Harvest (Golden Acorn frees cell, pays sellValue x 2)
+-- ============================================
+runSuite("Harvest", function()
+	local profile = { grid = table.create(20, 0), coins = 20 }
+
+	-- Non-golden cell: nothing harvested
+	local result1 = Harvest.collectCell(profile, 3, SellValue.value)
+	assertEqual(result1.harvested, false, "non-golden cell not harvested")
+	assertEqual(result1.coinsGained, 0, "no coins gained")
+	assertEqual(profile.grid[3], 0, "cell still empty")
+	assertEqual(profile.coins, 20, "coins unchanged")
+
+	-- Golden Acorn cell (tier 6): free cell, pay sellValue x 2 = 288
+	profile.grid[3] = 6
+	local result2 = Harvest.collectCell(profile, 3, SellValue.value)
+	assertEqual(result2.harvested, true, "golden acorn harvested")
+	assertEqual(result2.coinsGained, 288, "harvest pays sellValue x 2 (144*2=288)")
+	assertEqual(profile.grid[3], 0, "cell freed after harvest")
+	assertEqual(profile.coins, 308, "profile coins increased by 288")
+
+	-- Already-freed cell: nothing to harvest
+	local result3 = Harvest.collectCell(profile, 3, SellValue.value)
+	assertEqual(result3.harvested, false, "freed cell not harvested again")
+	assertEqual(result3.coinsGained, 0, "no coins on second harvest")
 end)
 
 -- ============================================

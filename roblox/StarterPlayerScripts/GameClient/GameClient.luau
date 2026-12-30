@@ -38,8 +38,10 @@ local requestCounter = 0
 -- Remote references
 local spawnRemote = NetworkFolder:WaitForChild("SpawnRequest")
 local mergeRemote = NetworkFolder:WaitForChild("MergeRequest")
+local collectRemote = NetworkFolder:WaitForChild("CollectRequest")
 local buyDecorationRemote = NetworkFolder:WaitForChild("BuyDecorationRequest")
 local paybackRemote = NetworkFolder:WaitForChild("PaybackVisitRequest")
+local welcomeGiftRemote = NetworkFolder:WaitForChild("WelcomeGiftRequest")
 local dataUpdateRemote = NetworkFolder:WaitForChild("DataUpdate")
 
 -- UI references
@@ -177,6 +179,11 @@ dataUpdateRemote.OnClientEvent:Connect(function(update: {})
 		updateHUD()
 		updateBoard()
 		showMessage(I18n("incoming.pending", { update.rivalName, update.stolen }), 5)
+	elseif update.type == "harvest" then
+		profile = update.profile
+		updateHUD()
+		updateBoard()
+		showMessage(I18n("action.harvested", { I18n("tier.golden_acorn"), update.coinsGained }), 3)
 	end
 end)
 
@@ -207,6 +214,19 @@ local function onForageClicked()
 	-- Send spawn request to server via SpawnRequest remote
 	requestCounter += 1
 	spawnRemote:InvokeServer(targetCell)
+end
+
+local function onCollectClicked()
+	-- Collect from a cell: only Golden Acorn (tier 6) gives reward.
+	-- For demo: try first cell that has a Golden Acorn.
+	for i = 1, 20 do
+		if profile.grid[i] == 6 then
+			requestCounter += 1
+			collectRemote:InvokeServer(i)
+			return
+		end
+	end
+	showMessage(I18n("board.no_golden_acorn"), 2)
 end
 
 local function onMergeClicked()
@@ -265,6 +285,7 @@ end
 -- ============================================
 
 forageBtn.MouseButton1Click:Connect(onForageClicked)
+collectBtn.MouseButton1Click:Connect(onCollectClicked)
 mergeBtn.MouseButton1Click:Connect(onMergeClicked)
 decorBtn.MouseButton1Click:Connect(onDecorationClicked)
 rivalBtn.MouseButton1Click:Connect(onRivalClicked)

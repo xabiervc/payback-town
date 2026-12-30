@@ -34,6 +34,7 @@ type ProfileData = {
 	actionQueue: { { id: string, type: string, payload: any, ts: number } },
 	processedActionIds: { string },
 	villageName: string,
+	welcomeGiftClaimed: boolean,
 }
 
 type StoreInterface = {
@@ -240,6 +241,7 @@ function DataStoreManager:_createDefaultProfile(playerId: string): ProfileData
 		actionQueue = {},
 		processedActionIds = {},
 		villageName = "Your Hollow",
+		welcomeGiftClaimed = false,
 	}
 end
 

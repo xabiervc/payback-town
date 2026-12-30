@@ -34,6 +34,10 @@ Remotes.PaybackVisitRequest = Instance.new("RemoteFunction")
 Remotes.PaybackVisitRequest.Name = "PaybackVisitRequest"
 Remotes.PaybackVisitRequest.Parent = Network
 
+Remotes.WelcomeGiftRequest = Instance.new("RemoteFunction")
+Remotes.WelcomeGiftRequest.Name = "WelcomeGiftRequest"
+Remotes.WelcomeGiftRequest.Parent = Network
+
 -- Create RemoteEvents (server→client notifications)
 Remotes.DataUpdate = Instance.new("RemoteEvent")
 Remotes.DataUpdate.Name = "DataUpdate"

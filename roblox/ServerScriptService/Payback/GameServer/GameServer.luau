@@ -17,6 +17,8 @@ local SellValue = require(PaybackFolder:WaitForChild("GameLogic"):WaitForChild("
 local VillageRating = require(PaybackFolder:WaitForChild("GameLogic"):WaitForChild("VillageRating"))
 local DecorationShop =
 	require(PaybackFolder:WaitForChild("GameLogic"):WaitForChild("DecorationShop"))
+local WelcomeGift = require(PaybackFolder:WaitForChild("GameLogic"):WaitForChild("WelcomeGift"))
+local Harvest = require(PaybackFolder:WaitForChild("GameLogic"):WaitForChild("Harvest"))
 
 local GameServer = {}
 GameServer.__index = GameServer
@@ -37,6 +39,7 @@ function GameServer:_connectRemotes()
 	self._remotes.CollectRequest = NetworkFolder:WaitForChild("CollectRequest")
 	self._remotes.BuyDecorationRequest = NetworkFolder:WaitForChild("BuyDecorationRequest")
 	self._remotes.PaybackVisitRequest = NetworkFolder:WaitForChild("PaybackVisitRequest")
+	self._remotes.WelcomeGiftRequest = NetworkFolder:WaitForChild("WelcomeGiftRequest")
 
 	-- Connect server-side handlers
 	self._remotes.SpawnRequest.OnServerInvoke = function(player, cellIndex)
@@ -47,12 +50,20 @@ function GameServer:_connectRemotes()
 		return self:handleMerge(player, cellA, cellB)
 	end
 
+	self._remotes.CollectRequest.OnServerInvoke = function(player, cellIndex)
+		return self:handleCollect(player, cellIndex)
+	end
+
 	self._remotes.BuyDecorationRequest.OnServerInvoke = function(player, defIndex)
 		return self:handleBuyDecoration(player, defIndex)
 	end
 
 	self._remotes.PaybackVisitRequest.OnServerInvoke = function(player, rivalId)
 		return self:handlePaybackVisit(player, rivalId)
+	end
+
+	self._remotes.WelcomeGiftRequest.OnServerInvoke = function(player)
+		return self:handleWelcomeGift(player)
 	end
 end
 
@@ -95,6 +106,17 @@ function GameServer:onPlayerAdded(player: Player)
 		profile = profile,
 		joinedAt = os.time(),
 	}
+
+	-- Welcome gift: grant +50 acorns once on first join (idempotent).
+	local welcomeResult = WelcomeGift.grant(profile :: any)
+	if welcomeResult.coinsGranted > 0 then
+		dataStoreManager:markDirty(player)
+		NetworkFolder.DataUpdate:FireClient(player, {
+			type = "welcome_gift",
+			coinsGranted = welcomeResult.coinsGranted,
+			profile = profile,
+		})
+	end
 
 	-- Replicate initial state to client via DataUpdate remote
 	NetworkFolder.DataUpdate:FireClient(player, {
@@ -320,6 +342,65 @@ function GameServer:handlePaybackVisit(player: Player, rivalId: string)
 		message = string.format("Visited %s and acquired %d acorns!", rival.name, stolen),
 		stolen = stolen,
 		rivalName = rival.name,
+	}
+end
+
+-- Collect a cell (Golden Acorn harvest frees the cell and pays sellValue x 2).
+function GameServer:handleCollect(player: Player, cellIndex: number)
+	if type(cellIndex) ~= "number" or cellIndex < 1 or cellIndex > 20 then
+		return { success = false, message = "Invalid cell index" }
+	end
+
+	local profile = dataStoreManager:getProfile(tostring(player.UserId))
+	if not profile then
+		return { success = false, message = "Profile not loaded" }
+	end
+
+	local result = Harvest.collectCell(profile :: any, cellIndex, SellValue.value)
+	if not result.harvested then
+		return { success = false, message = "Nothing to harvest here" }
+	end
+
+	dataStoreManager:markDirty(player)
+
+	NetworkFolder.DataUpdate:FireClient(player, {
+		type = "harvest",
+		cellIndex = cellIndex,
+		coinsGained = result.coinsGained,
+		profile = profile,
+	})
+
+	return {
+		success = true,
+		message = string.format("Harvested a Golden Acorn: +%d acorns! The tile is free again.", result.coinsGained),
+		coinsGained = result.coinsGained,
+	}
+end
+
+-- Welcome gift: grant +50 acorns once (idempotent, client-requestable).
+function GameServer:handleWelcomeGift(player: Player)
+	local profile = dataStoreManager:getProfile(tostring(player.UserId))
+	if not profile then
+		return { success = false, message = "Profile not loaded" }
+	end
+
+	local result = WelcomeGift.grant(profile :: any)
+	if result.coinsGranted == 0 then
+		return { success = false, message = "Welcome gift already claimed" }
+	end
+
+	dataStoreManager:markDirty(player)
+
+	NetworkFolder.DataUpdate:FireClient(player, {
+		type = "welcome_gift",
+		coinsGranted = result.coinsGranted,
+		profile = profile,
+	})
+
+	return {
+		success = true,
+		message = string.format("Welcome gift: +%d acorns, on the house!", result.coinsGranted),
+		coinsGranted = result.coinsGranted,
 	}
 end
 

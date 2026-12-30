@@ -25,6 +25,8 @@ EN["hint.forage"] =
 EN["energy"] = "Merge energy: %d / %d"
 EN["combo"] = "Best combo: x%d • Board: %d/%d occupied"
 EN["board.full"] = "Board is nearly full — merge before foraging!"
+EN["board.no_golden_acorn"] = "No Golden Acorn to harvest."
+EN["collect.golden_acorn"] = "Collect Golden Acorn"
 EN["rating"] = "Village Rating: %d"
 EN["rivals.label"] =
 	"%s — Rating %d. Feud Season score: %d. They've hit your village back %d time(s)."

@@ -25,6 +25,8 @@ ES["hint.forage"] =
 ES["energy"] = "Energía de fusión: %d / %d"
 ES["combo"] = "Mejor combo: x%d • Tablero: %d/%d ocupado"
 ES["board.full"] = "El tablero se llena — ¡fúndele antes de buscar más!"
+ES["board.no_golden_acorn"] = "No hay Bellota Dorada para cosechar."
+ES["collect.golden_acorn"] = "Cosechar Bellota Dorada"
 ES["rating"] = "Puntuación de la Aldea: %d"
 ES["rivals.label"] =
 	"%s — Puntuación %d. Puntuación de la Temporada: %d. Te han golpeado %d vez(veces)."

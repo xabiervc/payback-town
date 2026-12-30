@@ -42,6 +42,7 @@ type ProfileData = {
 	actionQueue: { { id: string, type: string, payload: any, ts: number } },
 	processedActionIds: { string },
 	villageName: string,
+	welcomeGiftClaimed: boolean,
 }
 
 -- Create a default profile for a new player (v2)
@@ -63,6 +64,7 @@ function SaveSchema.defaultProfile(playerId: string): ProfileData
 		actionQueue = {},
 		processedActionIds = {},
 		villageName = "Your Hollow",
+		welcomeGiftClaimed = false,
 	}
 end
 
@@ -145,6 +147,10 @@ function SaveSchema.validate(data: any): (boolean, string?)
 		return false, "missing or invalid 'villageName' field"
 	end
 
+	if type(data.welcomeGiftClaimed) ~= "boolean" then
+		return false, "missing or invalid 'welcomeGiftClaimed' field"
+	end
+
 	return true, nil
 end
 
@@ -205,6 +211,12 @@ function SaveSchema.migrateV1ToV2(v1: any): ProfileData
 	v2.petsOwned = {} -- v1 had no pets
 	v2.activePetId = "" -- v1 had no active pet
 	v2.processedActionIds = {} -- v1 had no action queue dedup
+	-- v1 tracked welcome_gift_claimed; migrate it, defaulting to false
+	if type(v1.welcome_gift_claimed) == "boolean" then
+		v2.welcomeGiftClaimed = v1.welcome_gift_claimed
+	else
+		v2.welcomeGiftClaimed = false
+	end
 
 	return v2
 end
