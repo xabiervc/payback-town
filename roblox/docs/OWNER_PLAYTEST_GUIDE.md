@@ -33,12 +33,15 @@ This produces `output/PaybackTown.rbxlx`.
 2. Verify:
    - Top bar shows acorns, energy, village rating
    - 4×5 merge board appears
+   - Welcome gift (+50 acorns) on first join
    - Forage (tap empty cell) creates Tier-1 Acorn
-   - Merge (tap two matching tiles) creates next tier
-   - Collect Golden Acorn (Tier-6) frees the cell
+   - Merge (tap two matching tiles) creates next tier (with pop tween)
+   - Collect Golden Acorn (Tier-6) frees the cell (harvest toast)
    - Buy decorations from the shop
    - Village Rating increases with decorations
+   - Tutorial hints guide forage → merge → decorate → payback
    - Settings tab shows language toggle (EN/ES)
+   - Rival payback: visit rival, steal acorns (async inbox for offline rival)
 3. Test save persistence:
    - Make some progress (merge, buy decoration)
    - Stop playtest
@@ -74,9 +77,11 @@ This produces `output/PaybackTown.rbxlx`.
 
 - Any UI clipping or overlap at phone resolution
 - DataStore save/load failures
-- Payback action not appearing for offline rival
+- Payback action not appearing for offline rival (inbox delivery)
 - Merge/collect validation errors
 - Language switch not working (EN/ES)
+- Tutorial hints not advancing (forage → merge → decorate → payback)
+- Welcome gift not appearing on first join
 
 ## Publishing Updates
 
