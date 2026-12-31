@@ -254,6 +254,19 @@ function DataStoreManager:setProfile(playerId: string, profile: ProfileData)
 	self._dirty[playerId] = true
 end
 
+-- Build an InboxData view over a profile's inbox fields. The `actions` and
+-- `processedIds` entries share table references with the profile, so mutations
+-- (for example markProcessed appending to processedIds) write back to the
+-- profile. SaveSchema stores processed IDs under `processedActionIds`, while
+-- the pure Inbox module expects `processedIds`.
+local function profileInboxView(profile: ProfileData): { actions: any, processedIds: any, maxSize: number }
+	return {
+		actions = profile.inbox,
+		processedIds = profile.processedActionIds,
+		maxSize = 50,
+	}
+end
+
 -- Atomically append an inbox action to a player's stored profile via UpdateAsync.
 -- Works whether or not the player is online. Dedupes by action id.
 function DataStoreManager:addInboxAction(
@@ -263,10 +276,11 @@ function DataStoreManager:addInboxAction(
 	local profile = self._profiles[playerId]
 	if profile then
 		-- Player online: modify in-memory profile, mark dirty
-		if
-			not Inbox.isActionProcessed(profile, action.id)
-			and not Inbox.isActionPending(profile, action.id)
-		then
+		local view = profileInboxView(profile)
+		if not Inbox.isActionProcessed(view, action.id) and not Inbox.isActionPending(view, action.id) then
+			while #profile.inbox >= view.maxSize do
+				table.remove(profile.inbox, 1)
+			end
 			table.insert(profile.inbox, action)
 			self._dirty[playerId] = true
 		end
@@ -280,14 +294,12 @@ function DataStoreManager:addInboxAction(
 				return nil -- no profile to add to
 			end
 			-- Dedup: skip if already processed or pending
-			if
-				Inbox.isActionProcessed(current, action.id) or Inbox.isActionPending(current, action.id)
-			then
+			local view = profileInboxView(current :: any)
+			if Inbox.isActionProcessed(view, action.id) or Inbox.isActionPending(view, action.id) then
 				return current
 			end
 			-- Evict oldest if at capacity (use default max 50)
-			local maxSize = 50
-			while #current.inbox >= maxSize do
+			while #current.inbox >= view.maxSize do
 				table.remove(current.inbox, 1)
 			end
 			table.insert(current.inbox, action)
@@ -311,7 +323,8 @@ function DataStoreManager:processInbox(playerId: string): number
 		return 0
 	end
 
-	local pending = Inbox.getUnprocessedActions(profile)
+	local view = profileInboxView(profile)
+	local pending = Inbox.getUnprocessedActions(view)
 	local processed = 0
 
 	for _, action in ipairs(pending) do
@@ -322,7 +335,7 @@ function DataStoreManager:processInbox(playerId: string): number
 				profile.coins += amount
 			end
 		end
-		Inbox.markProcessed(profile, action.id)
+		Inbox.markProcessed(view, action.id)
 		processed += 1
 	end
 

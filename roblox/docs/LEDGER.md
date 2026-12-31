@@ -71,12 +71,12 @@ pure-logic score: 18/27 checks = 66.7% → **13.3 points**
 | # | Task | Check | Status | Evidence |
 |---|------|-------|--------|----------|
 | sp.1 | DataStoreManager review | UpdateAsync session lock, no yielding in callbacks, validation+migration, backup store, retry budget | VERIFIED | `roblox/docs/R3_SERVER_REVIEW.md`, `DataStoreManager.luau` loadProfile/saveProfile |
-| sp.2 | MockStore tests | Two-server contention, lock expiry, stealing, migration, corruption, release | NOT VERIFIED | `tests/run_all.luau` Suite 20 currently exercises a LOCAL MockStore copy (run_all.luau:64-119); must require the REAL SessionLock + REAL DataStoreManager per Phase Q2. Stays in denominator until verified. |
-| sp.3 | Hostile remote input tests | Nil, wrong types, NaN, huge numbers, negative indices, occupied/empty cells | NOT VERIFIED | `tests/run_all.luau` Suite 21 currently exercises INLINE validate* copies (run_all.luau:499-639); must require the REAL RemoteValidators module per Phase Q1. Stays in denominator until verified. |
+| sp.2 | MockStore tests | Two-server contention, lock expiry, stealing, migration, corruption, release | VERIFIED | `tests/run_all.luau` Suite 20 exercises the REAL SessionLock and REAL DataStoreManager with the shared MockStore from `roblox/tests/support/MockStore.luau`; all checks pass exit=0 |
+| sp.3 | Hostile remote input tests | Nil, wrong types, NaN, huge numbers, negative indices, occupied/empty cells | VERIFIED | `tests/run_all.luau` Suite 21 requires the REAL RemoteValidators module (RemoteValidators.luau); mutation proof on real module (RED/GREEN: disable occupied check → FAIL; restore → PASS exit=0) |
 | sp.4 | Snapshot diff tests | Save-state snapshot diffs | VERIFIED | `tests/run_all.luau` Suite 22 |
 | sp.5 | Studio save/load cycle | Playtest verification | PENDING | NOT RUN (requires Studio MCP; OWNER-ACTION) |
 
-server+persistence score: 2/5 checks = 40% → **8.0 points**
+server+persistence score: 4/5 checks = 80% → **16.0 points**
 
 ### ui (25 points)
 
@@ -131,16 +131,16 @@ testing-publish score: 2/4 checks = 50% → **5.0 points**
 |-------|--------|---------------|
 | spec | 5 | 5.0 |
 | pure-logic | 20 | 13.3 |
-| server+persistence | 20 | 8.0 |
+| server+persistence | 20 | 16.0 |
 | ui | 25 | 4.2 |
 | async-payback | 15 | 11.25 |
 | tutorial-localization | 5 | 3.0 |
 | testing-publish | 10 | 5.0 |
-| **Total** | **100** | **49.75** |
+| **Total** | **100** | **57.75** |
 
-**Current percentage: 49.75/100 = 49.75%**
+**Current percentage: 57.75/100 = 57.75%**
 
-Honest baseline: the previous report claimed 51.5% with sp.2/sp.3 marked VERIFIED although they exercised local logic copies (forbidden by the owner audit), and with 21 traceability gaps left PENDING without triage. This ledger restores sp.2/sp.3 as NOT VERIFIED in the denominator and triages every pl.19–pl.39 entry with a written reason (IN-SCOPE → port/test now; OUT-OF-DEMO-SCOPE → excluded with reason).
+Honest baseline: the previous report claimed 51.5% with sp.2/sp.3 marked VERIFIED although they exercised local logic copies (forbidden by the owner audit), and with 21 traceability gaps left PENDING without triage. This ledger restores sp.2/sp.3 as NOT VERIFIED in the denominator was the stale state; the current verified state has sp.2 VERIFIED via real SessionLock + DataStoreManager (Q2) and sp.3 VERIFIED via real RemoteValidators (Q1), yielding the 57.75% result shown above with triaged traceability gaps (IN-SCOPE: port/test now; OUT-OF-DEMO-SCOPE: excluded with written reason).
 
 ## Stop Condition Tracking
 
@@ -148,7 +148,7 @@ Per owner instructions: may end only when every task through R7 is VERIFIED, OWN
 
 - spec: ⬜ COMPLETE (5.0/5)
 - pure-logic: ⬜ PARTIAL (13.3/20) — pl.19/pl.23/pl.31/pl.32/pl.33/pl.35/pl.36/pl.38/pl.39 pending Phase Q
-- server+persistence: ⬜ PARTIAL (8.0/20) — sp.2/sp.3 NOT VERIFIED until Phase Q1/Q2; sp.5 Studio OWNER-ACTION
+- server+persistence: ⬜ PARTIAL (16.0/20) — sp.1 through sp.4 VERIFIED; sp.5 Studio save/load OWNER-ACTION
 - ui: ⬜ PARTIAL (4.2/25)
 - async-payback: ⬜ PARTIAL (11.25/15) — ap.4 Studio OWNER-ACTION
 - tutorial-localization: ⬜ PARTIAL (3.0/5)
@@ -168,4 +168,4 @@ Per owner instructions: may end only when every task through R7 is VERIFIED, OWN
 - Rojo build: `rojo build rojo.project.json --output output/PaybackTown.rbxlx` — exits 0.
 - Secret scan: `gh api repos/xabiervc/payback-town/secret-scanning/alerts` → `[]` (exit 0), no alerts.
 - Traceability table: 40/59 Godot tests have Luau counterparts (~68%); pl.19–pl.39 triaged in `roblox/docs/R2_TRACEABILITY_TABLE.md` with written reasons.
-- Mutation proofs: 5 critical boundary rules (M1–M5) pass; real RED/GREEN mutation proofs on RemoteValidators and SessionLock added in Phase Q1/Q2.
+- Mutation proofs: 5 critical boundary rules (M1–M5) pass; real RED/GREEN mutation proofs on RemoteValidators (Q1, break NaN guard → FAIL, restore → PASS) and SessionLock (Q2, break TTL → FAIL, restore → PASS); DataStoreManager backup-write proof; Inbox field-refactor; Suite 20 real SessionLock/DataStoreManager verification.

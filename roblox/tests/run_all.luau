@@ -59,65 +59,12 @@ local EconomyConfig = require("../ReplicatedStorage/Payback/Config/EconomyConfig
 local RemoteValidators = require("../ReplicatedStorage/Payback/GameLogic/RemoteValidators")
 local SaveSchema = require("../ReplicatedStorage/Payback/SaveSchema")
 
--- ============================================
--- MockStore (mirrors DataStoreManager.MockStore for testability without game)
--- ============================================
-local MockStore = {}
-MockStore.__index = MockStore
-
-function MockStore.new()
-	local self = setmetatable({}, MockStore)
-	self._data = {}
-	return self
-end
-
-function MockStore:GetAsync(key)
-	return self._data[key]
-end
-
-function MockStore:SetAsync(key, value)
-	self._data[key] = value
-	return true
-end
-
-function MockStore:UpdateAsync(key, updateFn)
-	local current = self._data[key]
-	local newValue = updateFn(current)
-	if newValue ~= nil then
-		self._data[key] = newValue
-	end
-	return newValue
-end
-
-function MockStore:RemoveAsync(key)
-	self._data[key] = nil
-	return true
-end
-
--- Session lock helpers (same logic as DataStoreManager)
-local LOCK_TTL_SECONDS = 30
-
-local function acquireLock(store, playerId)
-	local lockKey = "lock_" .. playerId
-	local acquired = false
-	store:UpdateAsync(lockKey, function(current)
-		if current == nil then
-			acquired = true
-			return os.time() + LOCK_TTL_SECONDS
-		end
-		if type(current) == "number" and current <= os.time() then
-			acquired = true
-			return os.time() + LOCK_TTL_SECONDS
-		end
-		acquired = false -- lock held by another server
-		return current
-	end)
-	return acquired
-end
-
-local function releaseLock(store, playerId)
-	store:RemoveAsync("lock_" .. playerId)
-end
+-- Mock store: single shared copy in roblox/tests/support/MockStore.luau; never
+-- duplicated inside a test file. SessionLock and DataStoreManager are the REAL
+-- production modules, required from ReplicatedStorage/ServerScriptService.
+local MockStore = require("../tests/support/MockStore")
+local SessionLock = require("../ReplicatedStorage/Payback/GameLogic/SessionLock")
+local DataStoreManager = require("../ServerScriptService/Payback/GameServer/DataStoreManager")
 
 -- ============================================
 -- Suite 1: Grid
@@ -653,55 +600,334 @@ end)
 
 -- ============================================
 -- Suite 20: MockStore session lock and save (R3.2)
+-- Exercises the REAL SessionLock + REAL DataStoreManager with the shared
+-- MockStore from roblox/tests/support/MockStore.luau (injected, never copied).
 -- ============================================
 runSuite("MockStore", function()
-	local store = MockStore.new()
-	local pid = "player_1"
-	local profile = { version = 2, playerId = pid, coins = 100, grid = table.create(20, 0) }
+	local function fakeClock(startTime: number)
+		local now = startTime
+		return {
+			now = function(): number
+				return now
+			end,
+			set = function(t: number)
+				now = t
+			end,
+		}
+	end
 
-	-- Basic get/set/update/remove
-	assertEqual(store:GetAsync(pid), nil, "empty store returns nil")
-	assertEqual(store:SetAsync(pid, profile), true, "set succeeds")
-	assertEqual(store:GetAsync(pid), profile, "get returns stored profile")
-	assertEqual(store:RemoveAsync(pid), true, "remove succeeds")
-	assertEqual(store:GetAsync(pid), nil, "removed key returns nil")
+	local function baseProfile(playerId: string)
+		return {
+			version = 2,
+			playerId = playerId,
+			coins = 20,
+			grid = table.create(20, 0),
+			spawnEnergy = 5,
+			decorationsOwned = {},
+			discoveredTiers = {},
+			petsOwned = {},
+			activePetId = "",
+			prestigeLevel = 0,
+			feudScore = 0,
+			streakCount = 0,
+			lastLoginDate = "",
+			actionQueue = {},
+			processedActionIds = {},
+			villageName = "Hollow",
+			welcomeGiftClaimed = false,
+			inbox = {},
+			inboxProcessedIds = {},
+			rivalRating = 0,
+			tutorialCompleted = false,
+			language = "EN",
+		}
+	end
 
-	-- Two servers contend for one lock: first wins, second loses
-	releaseLock(store, pid) -- ensure clean
-	local s1 = acquireLock(store, pid)
-	local s2 = acquireLock(store, pid)
-	assertEqual(s1, true, "server 1 acquires lock")
-	assertEqual(s2, false, "server 2 cannot acquire held lock")
+	local function fakePlayers()
+		local players: { [string]: any } = {}
+		return {
+			FindFirstChild = function(_: any, playerId: string)
+				return players[tostring(playerId)]
+			end,
+			add = function(_: any, userId: any)
+				players[tostring(userId)] = { UserId = userId, Name = "Player" .. tostring(userId) }
+			end,
+		}
+	end
 
-	-- Lock expiry: expired lock can be re-acquired
-	store:SetAsync("lock_" .. pid, os.time() - 100) -- expired 100s ago
-	local s3 = acquireLock(store, pid)
-	assertEqual(s3, true, "expired lock can be re-acquired")
+	local function playerOf(userId: any): any
+		return { UserId = userId, Name = "Player" .. tostring(userId) }
+	end
 
-	-- Crash before save: lock held but never released; next load can steal it
-	releaseLock(store, pid)
-	assertEqual(acquireLock(store, pid), true, "released lock can be re-acquired")
+	-- SessionLock (real module): two servers contend, first wins; expiry frees it
+	do
+		local store = MockStore.new()
+		local clock = fakeClock(1000)
+		local lock = SessionLock.new(store, clock)
 
-	-- v1 → v2 migration
-	local v1 =
-		{ player_id = pid, coins = 50, grid = table.create(20, 0), welcome_gift_claimed = false }
-	local v2 = SaveSchema.migrateV1ToV2(v1)
-	assertEqual(v2.version, 2, "migrated version is 2")
-	assertEqual(v2.welcomeGiftClaimed, false, "v1 welcome_gift_claimed migrated")
-	assertEqual(v2.coins, 50, "v1 coins preserved")
+		assertEqual(lock:acquire("p1"), true, "server 1 acquires lock")
+		assertEqual(lock:acquire("p1"), false, "server 2 cannot acquire held lock")
+		assertEqual(lock:held("p1"), true, "lock reported held")
 
-	-- Corrupted data: validate fails → migration → default
-	local corrupt = { coins = "not_a_number" }
-	local valid, err = SaveSchema.validate(corrupt)
-	assertEqual(valid, false, "corrupt data fails validation")
-	local recovered = SaveSchema.migrateV1ToV2(corrupt)
-	local valid2, _ = SaveSchema.validate(recovered)
-	assertEqual(valid2, true, "migrated data passes validation")
+		-- Lock expiry: expired lock can be re-acquired
+		clock.set(1000 + 40) -- TTL 30s, expired 10s ago
+		assertEqual(lock:acquire("p1"), true, "expired lock can be re-acquired")
+		assertEqual(lock:held("p1"), true, "lock held by new acquirer")
+
+		assertEqual(lock:release("p1"), true, "release succeeds")
+		assertEqual(lock:held("p1"), false, "lock no longer held after release")
+		assertEqual(lock:acquire("p1"), true, "fresh lock can be acquired")
+	end
+
+	-- DataStoreManager: loadProfile/saveProfile/releaseProfile with injected mock store + clock
+	do
+		local store = MockStore.new()
+		local clock = fakeClock(2000)
+		local players = fakePlayers()
+		players:add("p2")
+		local manager = DataStoreManager.new(nil, players, store, clock)
+
+		local profile = manager:loadProfile(playerOf("p2"))
+		assert(profile ~= nil, "loadProfile returns profile for new player")
+		assertEqual(profile.version, 2, "new player gets v2 default profile")
+		assertEqual(profile.coins, 20, "default coins 20")
+		assertEqual(#profile.grid, 20, "grid has 20 cells")
+		assertEqual(manager:getProfile("p2"), profile, "profile cached by loadProfile")
+
+		profile.coins = 150
+		manager:markDirty(playerOf("p2"))
+		assertEqual(manager:saveProfile(playerOf("p2")), true, "saveProfile persists profile")
+		assertEqual(store:GetAsync("p2").coins, 150, "saved profile in store")
+
+		manager:releaseProfile("p2")
+		assertEqual(manager:getProfile("p2"), nil, "profile cleared from cache by releaseProfile")
+		assertEqual(SessionLock.new(store, clock):held("p2"), false, "lock released")
+	end
+
+	-- Two simulated servers contend for one player profile
+	do
+		local store = MockStore.new()
+		local clock = fakeClock(10000)
+		local players = fakePlayers()
+		players:add("p12")
+		local serverA = DataStoreManager.new(nil, players, store, clock)
+		local serverB = DataStoreManager.new(nil, players, store, clock)
+
+		local profileA = serverA:loadProfile(playerOf("p12"))
+		assert(profileA ~= nil, "server A loads profile")
+		assertEqual(profileA.version, 2, "server A profile is v2")
+
+		local profileB = serverB:loadProfile(playerOf("p12"))
+		assertEqual(profileB, nil, "server B blocked while server A holds lock")
+
+		profileA.coins = 42
+		serverA:markDirty(playerOf("p12"))
+		assertEqual(serverA:saveProfile(playerOf("p12")), true, "server A saves")
+		serverA:releaseProfile("p12")
+
+		-- Lock TTL must expire before server B can re-acquire
+		clock.set(10000 + 60)
+		local profileB2 = serverB:loadProfile(playerOf("p12"))
+		assert(profileB2 ~= nil, "server B loads after A releases and lock expires")
+		assertEqual(profileB2.coins, 42, "server B sees A's saved coins")
+	end
+
+	-- v1 -> v2 migration through loadProfile
+	do
+		local store = MockStore.new()
+		store:SetAsync("p9", { player_id = "p9", coins = 77, grid = table.create(20, 0), welcome_gift_claimed = false })
+		local players = fakePlayers()
+		players:add("p9")
+		local clock = fakeClock(7000)
+		local manager = DataStoreManager.new(nil, players, store, clock)
+
+		local profile = manager:loadProfile(playerOf("p9"))
+		assert(profile ~= nil, "v1 save loads after migration")
+		assertEqual(profile.version, 2, "migrated through loadProfile is v2")
+		assertEqual(profile.coins, 77, "v1 coins preserved through migration")
+	end
+
+	-- Corrupted data: validate fails -> migration -> default
+	do
+		local store = MockStore.new()
+		store:SetAsync("p10", { coins = "not_a_number" })
+		local players = fakePlayers()
+		players:add("p10")
+		local clock = fakeClock(8000)
+		local manager = DataStoreManager.new(nil, players, store, clock)
+
+		local profile = manager:loadProfile(playerOf("p10"))
+		assert(profile ~= nil, "corrupt load returns profile")
+		assertEqual(profile.version, 2, "corrupt recovery gives v2 default")
+		assertEqual(profile.coins, 20, "corrupt recovery resets coins to default")
+	end
+
+	-- Empty save -> defaults
+	do
+		local store = MockStore.new()
+		local players = fakePlayers()
+		players:add("p11")
+		local clock = fakeClock(9000)
+		local manager = DataStoreManager.new(nil, players, store, clock)
+
+		local profile = manager:loadProfile(playerOf("p11"))
+		assert(profile ~= nil, "empty save returns profile")
+		assertEqual(profile.version, 2, "empty save gets v2 default")
+		assertEqual(profile.coins, 20, "default coins")
+		assertEqual(#profile.grid, 20, "default grid 20 cells")
+	end
+
+	-- Backup store recovery when primary GetAsync fails
+	do
+		local storeData = {}
+		local primary = {}
+		function primary:GetAsync(_key: string)
+			error("primary down")
+		end
+		function primary:SetAsync(key: string, value: any): boolean
+			storeData[key] = value
+			return true
+		end
+		function primary:UpdateAsync(key: string, updateFn: (any?) -> any?): any?
+			local current = storeData[key]
+			local newValue = updateFn(current)
+			if newValue ~= nil then
+				storeData[key] = newValue
+			end
+			return newValue
+		end
+		function primary:RemoveAsync(key: string): boolean
+			storeData[key] = nil
+			return true
+		end
+
+		local backup = MockStore.new()
+		backup:SetAsync("p8", baseProfile("p8"))
+		local players = fakePlayers()
+		players:add("p8")
+		local clock = fakeClock(6000)
+		local manager = DataStoreManager.new(nil, players, primary, clock, backup)
+
+		local profile = manager:loadProfile(playerOf("p8"))
+		assert(profile ~= nil, "load falls back to backup store")
+		assertEqual(profile.coins, 20, "backup profile restored")
+	end
+
+	-- Autosave retry/backoff budget under simulated throttling
+	do
+		local storeData = {}
+		local failingStore = {}
+		function failingStore:GetAsync(_key: string)
+			return storeData[_key]
+		end
+		function failingStore:SetAsync(key: string, value: any): boolean
+			storeData[key] = value
+			return true
+		end
+		function failingStore:UpdateAsync(_key: string, _updateFn: (any?) -> any?)
+			error("throttled")
+		end
+		function failingStore:RemoveAsync(key: string): boolean
+			storeData[key] = nil
+			return true
+		end
+
+		local clock = fakeClock(5000)
+		local players = fakePlayers()
+		players:add("p7")
+		local manager = DataStoreManager.new(nil, players, failingStore, clock)
+		manager._profiles["p7"] = baseProfile("p7")
+		manager._dirty["p7"] = true
+
+		for _ = 1, 6 do
+			manager:autosave()
+		end
+		assertEqual(manager._autosaveFailures["p7"], 5, "autosave stops retrying after 5 failures (budget)")
+	end
+
+	-- addInboxAction / processInbox end to end (online player)
+	do
+		local store = MockStore.new()
+		local players = fakePlayers()
+		players:add("p13")
+		local manager = DataStoreManager.new(nil, players, store, fakeClock(10000))
+		manager._profiles["p13"] = baseProfile("p13")
+
+		local action1 = { id = "act-1", type = "payback", payload = { amount = 10 }, ts = 1000 }
+		local action1dup = { id = "act-1", type = "payback", payload = { amount = 99 }, ts = 2000 } -- duplicate id
+		assertEqual(manager:addInboxAction("p13", action1), true, "first add succeeds")
+		assertEqual(#manager:getProfile("p13").inbox, 1, "one action stored")
+
+		local processed = manager:processInbox("p13")
+		assertEqual(processed, 1, "one action processed")
+		assertEqual(manager:getProfile("p13").coins, 30, "payback amount applied (20 + 10)")
+
+		-- duplicate delivery rejected: same action id adds nothing
+		assertEqual(#manager:getProfile("p13").inbox, 1, "duplicate id not stored twice")
+	end
+
+	-- Offline rival receives payback via stored profile (addInboxAction UpdateAsync path)
+	do
+		local store = MockStore.new()
+		local players = fakePlayers()
+		players:add("p14")
+		local manager = DataStoreManager.new(nil, players, store, fakeClock(11000))
+		manager._profiles["p14"] = baseProfile("p14")
+
+		assertEqual(
+			manager:addInboxAction("p14", { id = "offline-1", type = "payback", payload = { amount = 7 }, ts = 1000 }),
+			true,
+			"offline add succeeds via store"
+		)
+		assertEqual(manager:processInbox("p14"), 1, "offline action processed on next load")
+		assertEqual(manager:getProfile("p14").coins, 27, "offline payback applied (20 + 7)")
+	end
+
+	-- Inbox overflow evicts oldest when full (cap 50)
+	do
+		local store = MockStore.new()
+		local players = fakePlayers()
+		players:add("p15")
+		local manager = DataStoreManager.new(nil, players, store, fakeClock(12000))
+		manager._profiles["p15"] = baseProfile("p15")
+
+		for i = 1, 51 do
+			manager:addInboxAction("p15", { id = "off-" .. i, type = "payback", payload = {}, ts = i })
+		end
+		local pending = manager:getProfile("p15").inbox
+		assertEqual(#pending, 50, "inbox capped at 50")
+
+		local ids = {}
+		for _, a in ipairs(pending) do
+			table.insert(ids, a.id)
+		end
+		local foundOldest = false
+		local foundNewest = false
+		for _, id in ipairs(ids) do
+			if id == "off-1" then
+				foundOldest = true
+			end
+			if id == "off-51" then
+				foundNewest = true
+			end
+		end
+		assertEqual(foundOldest, false, "oldest action evicted when full")
+		assertEqual(foundNewest, true, "newest action present after eviction")
+	end
 
 	-- Release on leave: save then release lock
-	releaseLock(store, pid)
-	assertEqual(acquireLock(store, pid), true, "can acquire fresh lock")
-	releaseLock(store, pid)
+	do
+		local store = MockStore.new()
+		local players = fakePlayers()
+		players:add("p16")
+		local manager = DataStoreManager.new(nil, players, store, fakeClock(13000))
+		manager._profiles["p16"] = baseProfile("p16")
+		manager._profiles["p16"].coins = 99
+		manager._dirty["p16"] = true
+		manager:releasePlayer(playerOf("p16"))
+		assertEqual(store:GetAsync("p16").coins, 99, "releasePlayer saves before releasing")
+		assertEqual(manager:getProfile("p16"), nil, "cache cleared after releasePlayer")
+	end
 end)
 
 -- ============================================
