@@ -1,8 +1,25 @@
 --!strict
 -- Payback Town Game Server - main entry point
 -- Server-authoritative: all game logic runs on server, client only sends requests.
--- For the local demo, DataStoreManager uses injectable mock store; no live
--- DataStore required for local Studio playtest.
+-- All remote inputs are validated by RemoteValidators before any state mutation.
+-- For the local Studio demo, players/remotes/dataStoreManager/clock can be
+-- injected into GameServer.new() so handlers are testable in Lune without game
+-- services. When omitted, real game services are resolved lazily.
+
+local GameServer = {}
+GameServer.__index = GameServer
+
+local RemoteValidators = require("../../../ReplicatedStorage/Payback/GameLogic/RemoteValidators")
+local EconomyConfig = require("../../../ReplicatedStorage/Payback/Config/EconomyConfig")
+local DataStoreManager = require(script.Parent.DataStoreManager)
+local Grid = require("../../../ReplicatedStorage/Payback/GameLogic/Grid")
+local Merge = require("../../../ReplicatedStorage/Payback/GameLogic/Merge")
+local SellValue = require("../../../ReplicatedStorage/Payback/GameLogic/SellValue")
+local VillageRating = require("../../../ReplicatedStorage/Payback/GameLogic/VillageRating")
+local DecorationShop = require("../../../ReplicatedStorage/Payback/GameLogic/DecorationShop")
+local WelcomeGift = require("../../../ReplicatedStorage/Payback/GameLogic/WelcomeGift")
+local Harvest = require("../../../ReplicatedStorage/Payback/GameLogic/Harvest")
+local Rivals = require("../../../ReplicatedStorage/Payback/GameLogic/Rivals")
 
 local function getPlayers()
 	return game:GetService("Players")
@@ -12,94 +29,88 @@ local function getReplicatedStorage()
 	return game:GetService("ReplicatedStorage")
 end
 
-local DataStoreManager = require(script.Parent.DataStoreManager)
-local Grid = require(
-	getReplicatedStorage():WaitForChild("Payback"):WaitForChild("GameLogic"):WaitForChild("Grid")
-)
-local Merge = require(
-	getReplicatedStorage():WaitForChild("Payback"):WaitForChild("GameLogic"):WaitForChild("Merge")
-)
-local SellValue = require(
-	getReplicatedStorage():WaitForChild("Payback"):WaitForChild("GameLogic"):WaitForChild("SellValue")
-)
-local VillageRating = require(
-	getReplicatedStorage()
-		:WaitForChild("Payback")
-		:WaitForChild("GameLogic")
-		:WaitForChild("VillageRating")
-)
-local DecorationShop = require(
-	getReplicatedStorage()
-		:WaitForChild("Payback")
-		:WaitForChild("GameLogic")
-		:WaitForChild("DecorationShop")
-)
-local WelcomeGift = require(
-	getReplicatedStorage()
-		:WaitForChild("Payback")
-		:WaitForChild("GameLogic")
-		:WaitForChild("WelcomeGift")
-)
-local Harvest = require(
-	getReplicatedStorage():WaitForChild("Payback"):WaitForChild("GameLogic"):WaitForChild("Harvest")
-)
+local DefaultClock = {
+	now = function(): number
+		return os.time()
+	end,
+}
 
-local GameServer = {}
-GameServer.__index = GameServer
+-- Minimum seconds between two invocations of the same remote by one player
+-- (rate-limit guard, finding F5 of roblox/docs/R3_SERVER_REVIEW.md).
+local RATE_LIMIT_MIN_INTERVAL_SECONDS = 1
 
-local dataStoreManager: DataStoreManager.DataStoreManager = DataStoreManager.new()
+local REMOTE_NAMES = {
+	"SpawnRequest",
+	"MergeRequest",
+	"CollectRequest",
+	"BuyDecorationRequest",
+	"PaybackVisitRequest",
+	"WelcomeGiftRequest",
+	"PrestigeRequest",
+	"DataUpdate",
+	"InboxSync",
+}
 
-function GameServer.new(players, replicatedStorage): GameServer
+function GameServer.new(
+	players: any?,
+	replicatedStorage: any?,
+	remotes: { [string]: any }?,
+	dataStoreManager: any?,
+	clock: { now: () -> number }?
+): GameServer
 	local self = setmetatable({}, GameServer)
+
 	self._playerSessions = {}
-	self._remotes = {}
+	self._remotes = remotes or {}
 	self._players = players or getPlayers()
 	self._replicatedStorage = replicatedStorage or getReplicatedStorage()
+	self._dataStoreManager = dataStoreManager or DataStoreManager.new()
+	self._clock = clock or DefaultClock
+	self._lastAction = {} -- [playerId][remoteName] = timestamp
 	return self
 end
 
-function GameServer:_connectRemotes()
+function GameServer:_resolveRemotes()
+	if self._remotes.SpawnRequest ~= nil then
+		return -- injected for testing
+	end
 	local PaybackFolder = self._replicatedStorage:WaitForChild("Payback")
 	local NetworkFolder = PaybackFolder:WaitForChild("Network")
+	for _, name in ipairs(REMOTE_NAMES) do
+		self._remotes[name] = NetworkFolder:WaitForChild(name)
+	end
+end
 
-	-- Resolve remote references
-	self._remotes.SpawnRequest = NetworkFolder:WaitForChild("SpawnRequest")
-	self._remotes.MergeRequest = NetworkFolder:WaitForChild("MergeRequest")
-	self._remotes.CollectRequest = NetworkFolder:WaitForChild("CollectRequest")
-	self._remotes.BuyDecorationRequest = NetworkFolder:WaitForChild("BuyDecorationRequest")
-	self._remotes.PaybackVisitRequest = NetworkFolder:WaitForChild("PaybackVisitRequest")
-	self._remotes.WelcomeGiftRequest = NetworkFolder:WaitForChild("WelcomeGiftRequest")
+function GameServer:_connectRemotes()
+	self:_resolveRemotes()
 
-	-- Connect server-side handlers
-	self._remotes.SpawnRequest.OnServerInvoke = function(player, cellIndex)
+	local remotes = self._remotes
+	remotes.SpawnRequest.OnServerInvoke = function(player, cellIndex)
 		return self:handleSpawn(player, cellIndex)
 	end
-
-	self._remotes.MergeRequest.OnServerInvoke = function(player, cellA, cellB)
+	remotes.MergeRequest.OnServerInvoke = function(player, cellA, cellB)
 		return self:handleMerge(player, cellA, cellB)
 	end
-
-	self._remotes.CollectRequest.OnServerInvoke = function(player, cellIndex)
+	remotes.CollectRequest.OnServerInvoke = function(player, cellIndex)
 		return self:handleCollect(player, cellIndex)
 	end
-
-	self._remotes.BuyDecorationRequest.OnServerInvoke = function(player, defIndex)
+	remotes.BuyDecorationRequest.OnServerInvoke = function(player, defIndex)
 		return self:handleBuyDecoration(player, defIndex)
 	end
-
-	self._remotes.PaybackVisitRequest.OnServerInvoke = function(player, rivalId)
+	remotes.PaybackVisitRequest.OnServerInvoke = function(player, rivalId)
 		return self:handlePaybackVisit(player, rivalId)
 	end
-
-	self._remotes.WelcomeGiftRequest.OnServerInvoke = function(player)
+	remotes.WelcomeGiftRequest.OnServerInvoke = function(player)
 		return self:handleWelcomeGift(player)
+	end
+	remotes.PrestigeRequest.OnServerInvoke = function(player)
+		return self:handlePrestige(player)
 	end
 end
 
 function GameServer:start()
 	self:_connectRemotes()
 
-	-- Connect player join/leave events
 	self._players.PlayerAdded:Connect(function(player)
 		self:onPlayerAdded(player)
 	end)
@@ -110,20 +121,40 @@ function GameServer:start()
 
 	-- BindToClose: flush all pending saves
 	game:BindToClose(function()
-		dataStoreManager:flushAll()
+		self._dataStoreManager:flushAll()
 	end)
 
 	-- Autosave loop
 	task.spawn(function()
 		while true do
 			task.wait(60) -- autosave every 60 seconds
-			dataStoreManager:autosave()
+			self._dataStoreManager:autosave()
 		end
 	end)
 end
 
+function GameServer:_checkRateLimit(
+	player: Player,
+	remoteName: string,
+	minIntervalSeconds: number
+): boolean
+	local playerId = tostring(player.UserId)
+	local now = self._clock.now()
+	local byPlayer = self._lastAction[playerId]
+	if not byPlayer then
+		byPlayer = {}
+		self._lastAction[playerId] = byPlayer
+	end
+	local last = byPlayer[remoteName] or 0
+	if now - last < minIntervalSeconds then
+		return false
+	end
+	byPlayer[remoteName] = now
+	return true
+end
+
 function GameServer:onPlayerAdded(player: Player)
-	local profile = dataStoreManager:loadProfile(player)
+	local profile = self._dataStoreManager:loadProfile(player)
 	if not profile then
 		-- Kick player if profile can't be loaded
 		player:Kick("Failed to load your village. Please try again.")
@@ -131,16 +162,16 @@ function GameServer:onPlayerAdded(player: Player)
 	end
 
 	-- Store session reference
-	self._playerSessions[player.UserId] = {
+	self._playerSessions[tostring(player.UserId)] = {
 		profile = profile,
-		joinedAt = os.time(),
+		joinedAt = self._clock.now(),
 	}
 
 	-- Process pending inbox actions (payback visits received while offline)
-	local processed = dataStoreManager:processInbox(tostring(player.UserId))
+	local processed = self._dataStoreManager:processInbox(tostring(player.UserId))
 	if processed > 0 then
-		dataStoreManager:markDirty(player)
-		NetworkFolder.DataUpdate:FireClient(player, {
+		self._dataStoreManager:markDirty(player)
+		self._remotes.DataUpdate:FireClient(player, {
 			type = "inbox_processed",
 			processed = processed,
 			profile = profile,
@@ -150,8 +181,8 @@ function GameServer:onPlayerAdded(player: Player)
 	-- Welcome gift: grant +50 acorns once on first join (idempotent).
 	local welcomeResult = WelcomeGift.grant(profile :: any)
 	if welcomeResult.coinsGranted > 0 then
-		dataStoreManager:markDirty(player)
-		NetworkFolder.DataUpdate:FireClient(player, {
+		self._dataStoreManager:markDirty(player)
+		self._remotes.DataUpdate:FireClient(player, {
 			type = "welcome_gift",
 			coinsGranted = welcomeResult.coinsGranted,
 			profile = profile,
@@ -159,36 +190,38 @@ function GameServer:onPlayerAdded(player: Player)
 	end
 
 	-- Replicate initial state to client via DataUpdate remote
-	NetworkFolder.DataUpdate:FireClient(player, {
+	self._remotes.DataUpdate:FireClient(player, {
 		type = "initial",
 		profile = profile,
 	})
 end
 
 function GameServer:onPlayerRemoving(player: Player)
-	dataStoreManager:releasePlayer(player)
-	self._playerSessions[player.UserId] = nil
+	self._dataStoreManager:releasePlayer(player)
+	self._playerSessions[tostring(player.UserId)] = nil
 end
 
 -- Server-authoritative action handlers (called by remotes)
-function GameServer:handleSpawn(player: Player, cellIndex: number)
-	-- Validate input
-	if type(cellIndex) ~= "number" or cellIndex < 1 or cellIndex > 20 then
-		warn(string.format("Invalid cell index from %s: %s", player.Name, tostring(cellIndex)))
-		return { success = false, message = "Invalid cell index" }
+
+function GameServer:handleSpawn(player: Player, ...)
+	local cellIndex = select(1, ...)
+	if select("#", ...) > 1 then
+		return { success = false, message = "Extra arguments" }
+	end
+	if not self:_checkRateLimit(player, "SpawnRequest", RATE_LIMIT_MIN_INTERVAL_SECONDS) then
+		return { success = false, message = "Too many requests" }
 	end
 
-	local profile = dataStoreManager:getProfile(tostring(player.UserId))
+	local profile = self._dataStoreManager:getProfile(tostring(player.UserId))
 	if not profile then
 		return { success = false, message = "Profile not loaded" }
 	end
 
-	-- Validate: cell must be empty
-	if profile.grid[cellIndex] ~= 0 then
-		return { success = false, message = "Cell occupied" }
+	local ok, err = RemoteValidators.validateSpawn(cellIndex, profile.grid :: any)
+	if not ok then
+		return { success = false, message = err }
 	end
 
-	-- Validate: energy available
 	if profile.spawnEnergy <= 0 then
 		return { success = false, message = "No energy" }
 	end
@@ -196,10 +229,10 @@ function GameServer:handleSpawn(player: Player, cellIndex: number)
 	-- Execute spawn
 	profile.grid[cellIndex] = 1
 	profile.spawnEnergy -= 1
-	dataStoreManager:markDirty(player)
+	self._dataStoreManager:markDirty(player)
 
 	-- Replicate update
-	NetworkFolder.DataUpdate:FireClient(player, {
+	self._remotes.DataUpdate:FireClient(player, {
 		type = "spawn",
 		cellIndex = cellIndex,
 		tier = 1,
@@ -209,34 +242,28 @@ function GameServer:handleSpawn(player: Player, cellIndex: number)
 	return { success = true, message = "Spawned acorn" }
 end
 
-function GameServer:handleMerge(player: Player, cellA: number, cellB: number)
-	if type(cellA) ~= "number" or type(cellB) ~= "number" then
-		return { success = false, message = "Invalid cell indices" }
+function GameServer:handleMerge(player: Player, ...)
+	local cellA = select(1, ...)
+	local cellB = select(2, ...)
+	if select("#", ...) > 2 then
+		return { success = false, message = "Extra arguments" }
 	end
-	if cellA < 1 or cellA > 20 or cellB < 1 or cellB > 20 then
-		return { success = false, message = "Cell indices out of range" }
-	end
-	if cellA == cellB then
-		return { success = false, message = "Same cell" }
+	if not self:_checkRateLimit(player, "MergeRequest", RATE_LIMIT_MIN_INTERVAL_SECONDS) then
+		return { success = false, message = "Too many requests" }
 	end
 
-	local profile = dataStoreManager:getProfile(tostring(player.UserId))
+	local profile = self._dataStoreManager:getProfile(tostring(player.UserId))
 	if not profile then
 		return { success = false, message = "Profile not loaded" }
 	end
 
-	local tierA = profile.grid[cellA]
-	local tierB = profile.grid[cellB]
+	local ok, err = RemoteValidators.mergeable(cellA, cellB, profile.grid :: any)
+	if not ok then
+		return { success = false, message = err }
+	end
 
-	if tierA <= 0 or tierB <= 0 then
-		return { success = false, message = "Both cells need items" }
-	end
-	if tierA ~= tierB then
-		return { success = false, message = "Items do not match" }
-	end
-	if tierA >= 6 then
-		return { success = false, message = "Golden Acorn cannot merge" }
-	end
+	local tierA: number = profile.grid[cellA]
+	local tierB: number = profile.grid[cellB]
 
 	-- Execute merge via pure logic
 	local newTier = Merge.merge(tierA, tierB)
@@ -251,10 +278,10 @@ function GameServer:handleMerge(player: Player, cellA: number, cellB: number)
 	local reward = SellValue.value(newTier)
 	profile.coins += reward
 
-	dataStoreManager:markDirty(player)
+	self._dataStoreManager:markDirty(player)
 
 	-- Replicate update
-	NetworkFolder.DataUpdate:FireClient(player, {
+	self._remotes.DataUpdate:FireClient(player, {
 		type = "merge",
 		cellA = cellA,
 		cellB = cellB,
@@ -266,23 +293,27 @@ function GameServer:handleMerge(player: Player, cellA: number, cellB: number)
 	return { success = true, message = string.format("Merged to tier %d, +%d coins", newTier, reward) }
 end
 
-function GameServer:handleBuyDecoration(player: Player, defIndex: number)
-	if type(defIndex) ~= "number" or defIndex < 1 then
-		return { success = false, message = "Invalid decoration index" }
+function GameServer:handleBuyDecoration(player: Player, ...)
+	local defIndex = select(1, ...)
+	if select("#", ...) > 1 then
+		return { success = false, message = "Extra arguments" }
+	end
+	if not self:_checkRateLimit(player, "BuyDecorationRequest", RATE_LIMIT_MIN_INTERVAL_SECONDS) then
+		return { success = false, message = "Too many requests" }
 	end
 
-	local profile = dataStoreManager:getProfile(tostring(player.UserId))
+	local ok, err = RemoteValidators.validateBuyDecoration(defIndex, #EconomyConfig.decorations)
+	if not ok then
+		return { success = false, message = err }
+	end
+
+	local profile = self._dataStoreManager:getProfile(tostring(player.UserId))
 	if not profile then
 		return { success = false, message = "Profile not loaded" }
 	end
 
-	-- Get decoration definitions from EconomyConfig
-	local EconomyConfig = require(
-		ReplicatedStorage:WaitForChild("Payback"):WaitForChild("Config"):WaitForChild("EconomyConfig")
-	)
 	local defs = EconomyConfig.decorations
-
-	local def = defs[defIndex]
+	local def = defs[defIndex :: any]
 	if not def then
 		return { success = false, message = "Decoration not available" }
 	end
@@ -295,7 +326,7 @@ function GameServer:handleBuyDecoration(player: Player, defIndex: number)
 		}
 	end
 
-	-- Validate: affordability
+	-- Validate: affordability (keeps coins >= 0 invariant)
 	if profile.coins < def.cost then
 		return { success = false, message = "Not enough coins" }
 	end
@@ -305,7 +336,7 @@ function GameServer:handleBuyDecoration(player: Player, defIndex: number)
 		owned = profile.decorationsOwned or {},
 		totalRating = profile.villageRating,
 	}
-	local result = DecorationShop.buy(defIndex, defs, shopState)
+	local result = DecorationShop.buy(defIndex :: any, defs, shopState)
 
 	if not result.success then
 		return { success = false, message = result.message }
@@ -314,11 +345,11 @@ function GameServer:handleBuyDecoration(player: Player, defIndex: number)
 	-- Apply purchase
 	profile.coins = profile.coins - def.cost
 	profile.villageRating = result.newState.totalRating
-	table.insert(profile.decorationsOwned, defIndex)
-	dataStoreManager:markDirty(player)
+	table.insert(profile.decorationsOwned, defIndex :: any)
+	self._dataStoreManager:markDirty(player)
 
 	-- Replicate update
-	NetworkFolder.DataUpdate:FireClient(player, {
+	self._remotes.DataUpdate:FireClient(player, {
 		type = "decoration_bought",
 		defIndex = defIndex,
 		name = def.name,
@@ -334,40 +365,55 @@ function GameServer:handleBuyDecoration(player: Player, defIndex: number)
 	}
 end
 
-function GameServer:handlePaybackVisit(player: Player, rivalId: string)
-	if type(rivalId) ~= "string" then
-		return { success = false, message = "Invalid rival id" }
+function GameServer:handlePaybackVisit(player: Player, ...)
+	local rivalId = select(1, ...)
+	if select("#", ...) > 1 then
+		return { success = false, message = "Extra arguments" }
+	end
+	if not self:_checkRateLimit(player, "PaybackVisitRequest", RATE_LIMIT_MIN_INTERVAL_SECONDS) then
+		return { success = false, message = "Too many requests" }
+	end
+
+	local ok, err = RemoteValidators.validatePaybackVisit(rivalId, EconomyConfig.rivals)
+	if not ok then
+		return { success = false, message = err }
 	end
 
 	local thiefId = tostring(player.UserId)
-	local profile = dataStoreManager:getProfile(thiefId)
+	if rivalId == thiefId then
+		return { success = false, message = "Cannot visit your own village" }
+	end
+
+	local profile = self._dataStoreManager:getProfile(thiefId)
 	if not profile then
 		return { success = false, message = "Profile not loaded" }
 	end
 
-	-- Rival data from EconomyConfig
-	local EconomyConfig = require(
-		ReplicatedStorage:WaitForChild("Payback"):WaitForChild("Config"):WaitForChild("EconomyConfig")
-	)
-	local rivals = EconomyConfig.rivals
+	-- One payback visit per day per player (server clock, injected for tests)
+	local today = os.date("%Y-%m-%d", self._clock.now())
+	if profile.lastPaybackDate == today then
+		return { success = false, message = "Already visited a rival today" }
+	end
 
-	local rival = Rivals.getRivalById(rivals :: any, rivalId)
+	local rival = Rivals.getRivalById(EconomyConfig.rivals :: any, rivalId)
 	if not rival then
 		return { success = false, message = "Rival not found" }
 	end
 
-	-- Steal: server-computed, clamped 1-20 (pet bonus from squirrel = +1)
+	-- Steal: server-computed, clamped 1-20 (pet bonus from squirrel = +1; pets
+	-- are post-demo scope, hook kept for when the pet system lands).
 	local petBonus = 0
-	-- TODO: check active pet for payback_bonus
 	local stolen = Rivals.computeSteal(rival.rating, profile.rivalRating or 0, petBonus)
 	profile.coins += stolen
-	dataStoreManager:markDirty(player)
+	profile.lastPaybackDate = today
+	self._dataStoreManager:markDirty(player)
 
-	-- Create idempotent payback action for the rival's inbox (async, applied when rival joins/saves)
+	-- Create idempotent payback action for the rival's inbox (async, applied when
+	-- the rival joins or saves). Dedup happens in Inbox.addAction.
 	local actionId = "payback_"
 		.. thiefId
 		.. "_"
-		.. tostring(os.time())
+		.. tostring(self._clock.now())
 		.. "_"
 		.. tostring(math.random(1000, 9999))
 	local paybackAction = {
@@ -379,14 +425,14 @@ function GameServer:handlePaybackVisit(player: Player, rivalId: string)
 			amount = stolen,
 			rivalId = rivalId,
 		},
-		ts = os.time(),
+		ts = self._clock.now(),
 	}
 
 	-- Append to rival's inbox via UpdateAsync (works even if rival is offline)
-	local inboxOk = dataStoreManager:addInboxAction(rival.id, paybackAction)
+	local inboxOk = self._dataStoreManager:addInboxAction(rival.id, paybackAction)
 
 	-- Replicate update to thief
-	NetworkFolder.DataUpdate:FireClient(player, {
+	self._remotes.DataUpdate:FireClient(player, {
 		type = "payback_visit",
 		rivalId = rivalId,
 		rivalName = rival.name,
@@ -405,14 +451,23 @@ function GameServer:handlePaybackVisit(player: Player, rivalId: string)
 end
 
 -- Collect a cell (Golden Acorn harvest frees the cell and pays sellValue x 2).
-function GameServer:handleCollect(player: Player, cellIndex: number)
-	if type(cellIndex) ~= "number" or cellIndex < 1 or cellIndex > 20 then
-		return { success = false, message = "Invalid cell index" }
+function GameServer:handleCollect(player: Player, ...)
+	local cellIndex = select(1, ...)
+	if select("#", ...) > 1 then
+		return { success = false, message = "Extra arguments" }
+	end
+	if not self:_checkRateLimit(player, "CollectRequest", RATE_LIMIT_MIN_INTERVAL_SECONDS) then
+		return { success = false, message = "Too many requests" }
 	end
 
-	local profile = dataStoreManager:getProfile(tostring(player.UserId))
+	local profile = self._dataStoreManager:getProfile(tostring(player.UserId))
 	if not profile then
 		return { success = false, message = "Profile not loaded" }
+	end
+
+	local ok, err = RemoteValidators.validateCollect(cellIndex, profile.grid :: any)
+	if not ok then
+		return { success = false, message = err }
 	end
 
 	local result = Harvest.collectCell(profile :: any, cellIndex, SellValue.value)
@@ -420,9 +475,9 @@ function GameServer:handleCollect(player: Player, cellIndex: number)
 		return { success = false, message = "Nothing to harvest here" }
 	end
 
-	dataStoreManager:markDirty(player)
+	self._dataStoreManager:markDirty(player)
 
-	NetworkFolder.DataUpdate:FireClient(player, {
+	self._remotes.DataUpdate:FireClient(player, {
 		type = "harvest",
 		cellIndex = cellIndex,
 		coinsGained = result.coinsGained,
@@ -440,10 +495,19 @@ function GameServer:handleCollect(player: Player, cellIndex: number)
 end
 
 -- Welcome gift: grant +50 acorns once (idempotent, client-requestable).
-function GameServer:handleWelcomeGift(player: Player)
-	local profile = dataStoreManager:getProfile(tostring(player.UserId))
+function GameServer:handleWelcomeGift(player: Player, ...)
+	if select("#", ...) > 0 then
+		return { success = false, message = "Extra arguments" }
+	end
+
+	local profile = self._dataStoreManager:getProfile(tostring(player.UserId))
 	if not profile then
 		return { success = false, message = "Profile not loaded" }
+	end
+
+	local ok, err = RemoteValidators.validateWelcomeGift()
+	if not ok then
+		return { success = false, message = err }
 	end
 
 	local result = WelcomeGift.grant(profile :: any)
@@ -451,9 +515,9 @@ function GameServer:handleWelcomeGift(player: Player)
 		return { success = false, message = "Welcome gift already claimed" }
 	end
 
-	dataStoreManager:markDirty(player)
+	self._dataStoreManager:markDirty(player)
 
-	NetworkFolder.DataUpdate:FireClient(player, {
+	self._remotes.DataUpdate:FireClient(player, {
 		type = "welcome_gift",
 		coinsGranted = result.coinsGranted,
 		profile = profile,
@@ -463,6 +527,53 @@ function GameServer:handleWelcomeGift(player: Player)
 		success = true,
 		message = string.format("Welcome gift: +%d acorns, on the house!", result.coinsGranted),
 		coinsGranted = result.coinsGranted,
+	}
+end
+
+-- Prestige: spend coins for a permanent acorn multiplier (PrestigeRequest remote).
+function GameServer:handlePrestige(player: Player, ...)
+	if select("#", ...) > 0 then
+		return { success = false, message = "Extra arguments" }
+	end
+	if not self:_checkRateLimit(player, "PrestigeRequest", RATE_LIMIT_MIN_INTERVAL_SECONDS) then
+		return { success = false, message = "Too many requests" }
+	end
+
+	local profile = self._dataStoreManager:getProfile(tostring(player.UserId))
+	if not profile then
+		return { success = false, message = "Profile not loaded" }
+	end
+
+	local prestigeCfg = EconomyConfig.prestige
+	if profile.prestigeLevel >= prestigeCfg.max_level then
+		return { success = false, message = "Max prestige level reached" }
+	end
+
+	local nextLevel = profile.prestigeLevel + 1
+	local cost = prestigeCfg.base_cost * nextLevel
+	if profile.coins < cost then
+		return { success = false, message = "Not enough coins" }
+	end
+
+	profile.coins -= cost
+	profile.prestigeLevel = nextLevel
+	self._dataStoreManager:markDirty(player)
+
+	self._remotes.DataUpdate:FireClient(player, {
+		type = "prestige",
+		level = nextLevel,
+		multiplier = 1.0 + prestigeCfg.multiplier_per_level * nextLevel,
+		profile = profile,
+	})
+
+	return {
+		success = true,
+		message = string.format(
+			"Prestige level %d reached! Multiplier: %.2fx",
+			nextLevel,
+			1.0 + prestigeCfg.multiplier_per_level * nextLevel
+		),
+		level = nextLevel,
 	}
 end
 

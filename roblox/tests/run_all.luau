@@ -56,6 +56,7 @@ local Achievements = require("../ReplicatedStorage/Payback/GameLogic/Achievement
 local EN = require("../ReplicatedStorage/Payback/I18n/EN")
 local ES = require("../ReplicatedStorage/Payback/I18n/ES")
 local EconomyConfig = require("../ReplicatedStorage/Payback/Config/EconomyConfig")
+local RemoteValidators = require("../ReplicatedStorage/Payback/GameLogic/RemoteValidators")
 local SaveSchema = require("../ReplicatedStorage/Payback/SaveSchema")
 
 -- ============================================
@@ -497,120 +498,132 @@ end)
 -- Suite 21: Hostile remote input validation (R3.3)
 -- ============================================
 runSuite("HostileInput", function()
-	-- These tests mirror the server-side validation in GameServer handlers:
-	-- type checks, range checks, NaN/huge-number guards, occupied/empty cells.
+	-- Exercises the REAL production validation module:
+	-- roblox/ReplicatedStorage/Payback/GameLogic/RemoteValidators.luau
+	-- No local copies: validate*, acquireLock and releaseLock are not defined here.
+
+	local grid = table.create(20, 0)
+	local rivals = EconomyConfig.rivals
 
 	-- --- Spawn validation (handleSpawn) ---
-	local function validateSpawn(cellIndex)
-		if type(cellIndex) ~= "number" or cellIndex ~= cellIndex or cellIndex < 1 or cellIndex > 20 then
-			return false, "Invalid cell index"
-		end
-		return true
-	end
+	assertEqual(RemoteValidators.validateSpawn(nil, grid), false, "nil cell index rejected")
+	assertEqual(RemoteValidators.validateSpawn("5", grid), false, "string cell index rejected")
+	assertEqual(RemoteValidators.validateSpawn(true, grid), false, "boolean cell index rejected")
+	assertEqual(RemoteValidators.validateSpawn({}, grid), false, "table cell index rejected")
+	assertEqual(
+		RemoteValidators.validateSpawn(function() end, grid),
+		false,
+		"function cell index rejected"
+	)
+	assertEqual(RemoteValidators.validateSpawn(0, grid), false, "cell index 0 rejected")
+	assertEqual(RemoteValidators.validateSpawn(21, grid), false, "cell index 21 rejected")
+	assertEqual(RemoteValidators.validateSpawn(-1, grid), false, "negative cell index rejected")
+	assertEqual(RemoteValidators.validateSpawn(1.5, grid), false, "fractional cell index rejected")
+	assertEqual(RemoteValidators.validateSpawn(math.huge, grid), false, "huge cell index rejected")
+	assertEqual(
+		RemoteValidators.validateSpawn(-math.huge, grid),
+		false,
+		"negative huge cell index rejected"
+	)
+	assertEqual(RemoteValidators.validateSpawn(0 / 0, grid), false, "NaN cell index rejected")
+	assertEqual(RemoteValidators.validateSpawn(1, grid), true, "valid cell index accepted")
+	assertEqual(RemoteValidators.validateSpawn(20, grid), true, "max cell index accepted")
+	grid[1] = 1
+	assertEqual(RemoteValidators.validateSpawn(1, grid), false, "occupied cell rejected")
 
-	assertEqual(validateSpawn(nil), false, "nil cell index rejected")
-	assertEqual(validateSpawn("5"), false, "string cell index rejected")
-	assertEqual(validateSpawn(true), false, "boolean cell index rejected")
-	assertEqual(validateSpawn({}), false, "table cell index rejected")
-	assertEqual(validateSpawn(0), false, "cell index 0 rejected")
-	assertEqual(validateSpawn(21), false, "cell index 21 rejected")
-	assertEqual(validateSpawn(-1), false, "negative cell index rejected")
-	assertEqual(validateSpawn(math.huge), false, "huge cell index rejected")
-	assertEqual(validateSpawn(0 / 0), false, "NaN cell index rejected") -- NaN
-	assertEqual(validateSpawn(1), true, "valid cell index accepted")
-	assertEqual(validateSpawn(20), true, "max cell index accepted")
+	-- --- Extra arguments ---
+	assertEqual(RemoteValidators.validateArgCount(3, 2), false, "extra arguments rejected")
+	assertEqual(RemoteValidators.validateArgCount(2, 2), true, "exact argument count accepted")
 
 	-- --- Merge validation (handleMerge) ---
-	local function validateMerge(cellA, cellB)
-		if type(cellA) ~= "number" or type(cellB) ~= "number" then
-			return false, "Invalid cell indices"
-		end
-		if cellA ~= cellA or cellB ~= cellB then
-			return false, "NaN cell index"
-		end
-		if cellA < 1 or cellA > 20 or cellB < 1 or cellB > 20 then
-			return false, "Cell indices out of range"
-		end
-		if cellA == cellB then
-			return false, "Same cell"
-		end
-		return true
-	end
-
-	assertEqual(validateMerge(nil, 1), false, "nil cellA rejected")
-	assertEqual(validateMerge(1, nil), false, "nil cellB rejected")
-	assertEqual(validateMerge("1", "2"), false, "string cells rejected")
-	assertEqual(validateMerge(1, 1), false, "same cell rejected")
-	assertEqual(validateMerge(0, 5), false, "cellA 0 rejected")
-	assertEqual(validateMerge(5, 21), false, "cellB 21 rejected")
-	assertEqual(validateMerge(0 / 0, 5), false, "NaN cellA rejected")
-	assertEqual(validateMerge(5, math.huge), false, "huge cellB rejected")
-	assertEqual(validateMerge(1, 2), true, "valid distinct cells accepted")
+	assertEqual(RemoteValidators.mergeable(nil, 1, grid), false, "nil cellA rejected")
+	assertEqual(RemoteValidators.mergeable(1, nil, grid), false, "nil cellB rejected")
+	assertEqual(RemoteValidators.mergeable("1", "2", grid), false, "string cells rejected")
+	assertEqual(RemoteValidators.mergeable({}, {}, grid), false, "table cells rejected")
+	assertEqual(RemoteValidators.mergeable(1, 1, grid), false, "same cell rejected")
+	assertEqual(RemoteValidators.mergeable(1, 2, grid), false, "cell 2 empty cannot merge")
+	assertEqual(RemoteValidators.mergeable(0, 5, grid), false, "cellA 0 rejected")
+	assertEqual(RemoteValidators.mergeable(5, 21, grid), false, "cellB 21 rejected")
+	assertEqual(RemoteValidators.mergeable(0 / 0, 5, grid), false, "NaN cellA rejected")
+	assertEqual(RemoteValidators.mergeable(5, math.huge, grid), false, "huge cellB rejected")
+	grid[2] = 1
+	assertEqual(RemoteValidators.mergeable(1, 2, grid), true, "matching tier-1 cells accepted")
+	grid[3] = 6
+	grid[4] = 6
+	assertEqual(RemoteValidators.mergeable(3, 4, grid), false, "max-tier cells cannot merge")
+	assertEqual(RemoteValidators.mergeable(1, 3, grid), false, "non-matching tiers rejected")
 
 	-- --- Collect validation (handleCollect) ---
-	local function validateCollect(cellIndex)
-		if type(cellIndex) ~= "number" or cellIndex ~= cellIndex or cellIndex < 1 or cellIndex > 20 then
-			return false, "Invalid cell index"
-		end
-		return true
-	end
-
-	assertEqual(validateCollect(nil), false, "nil collect cell rejected")
-	assertEqual(validateCollect("abc"), false, "string collect cell rejected")
-	assertEqual(validateCollect(0), false, "collect cell 0 rejected")
-	assertEqual(validateCollect(21), false, "collect cell 21 rejected")
-	assertEqual(validateCollect(math.huge), false, "huge collect cell rejected")
-	assertEqual(validateCollect(0 / 0), false, "NaN collect cell rejected")
-	assertEqual(validateCollect(7), true, "valid collect cell accepted")
+	assertEqual(RemoteValidators.validateCollect(nil, grid), false, "nil collect cell rejected")
+	assertEqual(RemoteValidators.validateCollect("abc", grid), false, "string collect cell rejected")
+	assertEqual(RemoteValidators.validateCollect(0, grid), false, "collect cell 0 rejected")
+	assertEqual(RemoteValidators.validateCollect(21, grid), false, "collect cell 21 rejected")
+	assertEqual(
+		RemoteValidators.validateCollect(math.huge, grid),
+		false,
+		"huge collect cell rejected"
+	)
+	assertEqual(RemoteValidators.validateCollect(0 / 0, grid), false, "NaN collect cell rejected")
+	assertEqual(RemoteValidators.validateCollect(7, grid), true, "valid collect cell accepted")
 
 	-- --- Buy decoration validation (handleBuyDecoration) ---
-	local function validateBuyDecoration(defIndex)
-		if type(defIndex) ~= "number" or defIndex ~= defIndex or defIndex < 1 then
-			return false, "Invalid decoration index"
-		end
-		return true
-	end
-
-	assertEqual(validateBuyDecoration(nil), false, "nil defIndex rejected")
-	assertEqual(validateBuyDecoration("1"), false, "string defIndex rejected")
-	assertEqual(validateBuyDecoration(0), false, "defIndex 0 rejected")
-	assertEqual(validateBuyDecoration(-1), false, "negative defIndex rejected")
-	assertEqual(
-		validateBuyDecoration(math.huge),
-		true,
-		"huge defIndex passes type check (lookup fails later)"
-	)
-	assertEqual(validateBuyDecoration(0 / 0), false, "NaN defIndex rejected")
-	assertEqual(validateBuyDecoration(1), true, "valid defIndex accepted")
-	assertEqual(validateBuyDecoration(6), true, "max defIndex accepted")
+	assertEqual(RemoteValidators.validateBuyDecoration(nil, 6), false, "nil defIndex rejected")
+	assertEqual(RemoteValidators.validateBuyDecoration("1", 6), false, "string defIndex rejected")
+	assertEqual(RemoteValidators.validateBuyDecoration(0, 6), false, "defIndex 0 rejected")
+	assertEqual(RemoteValidators.validateBuyDecoration(-1, 6), false, "negative defIndex rejected")
+	assertEqual(RemoteValidators.validateBuyDecoration(7, 6), false, "defIndex above count rejected")
+	assertEqual(RemoteValidators.validateBuyDecoration(6.5, 6), false, "fractional defIndex rejected")
+	assertEqual(RemoteValidators.validateBuyDecoration(math.huge, 6), false, "huge defIndex rejected")
+	assertEqual(RemoteValidators.validateBuyDecoration(0 / 0, 6), false, "NaN defIndex rejected")
+	assertEqual(RemoteValidators.validateBuyDecoration(1, 6), true, "valid defIndex accepted")
+	assertEqual(RemoteValidators.validateBuyDecoration(6, 6), true, "max defIndex accepted")
 
 	-- --- Payback visit validation (handlePaybackVisit) ---
-	local function validatePaybackVisit(rivalId)
-		if type(rivalId) ~= "string" then
-			return false, "Invalid rival id"
-		end
-		return true
-	end
+	assertEqual(RemoteValidators.validatePaybackVisit(nil, rivals), false, "nil rivalId rejected")
+	assertEqual(RemoteValidators.validatePaybackVisit(123, rivals), false, "number rivalId rejected")
+	assertEqual(RemoteValidators.validatePaybackVisit({}, rivals), false, "table rivalId rejected")
+	assertEqual(
+		RemoteValidators.validatePaybackVisit(true, rivals),
+		false,
+		"boolean rivalId rejected"
+	)
+	assertEqual(
+		RemoteValidators.validatePaybackVisit(function() end, rivals),
+		false,
+		"function rivalId rejected"
+	)
+	assertEqual(RemoteValidators.validatePaybackVisit("", rivals), false, "empty rivalId rejected")
+	assertEqual(
+		RemoteValidators.validatePaybackVisit(string.rep("a", 65), rivals),
+		false,
+		"oversized rivalId rejected"
+	)
+	assertEqual(
+		RemoteValidators.validatePaybackVisit("nope", rivals),
+		false,
+		"unknown rival id rejected"
+	)
+	assertEqual(
+		RemoteValidators.validatePaybackVisit("hazel", rivals),
+		true,
+		"valid rivalId accepted"
+	)
+	assertEqual(RemoteValidators.validatePaybackVisit("pip", rivals), true, "valid rivalId accepted")
+	assertEqual(
+		RemoteValidators.validatePaybackVisit("mossy", rivals),
+		true,
+		"valid rivalId accepted"
+	)
+	assertEqual(
+		RemoteValidators.validatePaybackVisit("juniper", rivals),
+		true,
+		"valid rivalId accepted"
+	)
 
-	assertEqual(validatePaybackVisit(nil), false, "nil rivalId rejected")
-	assertEqual(validatePaybackVisit(123), false, "number rivalId rejected")
-	assertEqual(validatePaybackVisit({}), false, "table rivalId rejected")
-	assertEqual(validatePaybackVisit(true), false, "boolean rivalId rejected")
-	assertEqual(validatePaybackVisit(""), true, "empty string passes type check (lookup fails later)")
-	assertEqual(validatePaybackVisit("hazel"), true, "valid rivalId accepted")
-	assertEqual(validatePaybackVisit("pip"), true, "valid rivalId accepted")
+	-- --- Welcome gift validation ---
+	assertEqual(RemoteValidators.validateWelcomeGift(), true, "welcome gift always valid")
 
-	-- --- Grid boundary: occupied cell cannot be spawned into ---
-	local grid = Grid.new(5, 4)
-	assertEqual(grid:spawn(1, 1), true, "spawn into empty cell succeeds")
-	assertEqual(grid:spawn(1, 1), false, "spawn into occupied cell rejected")
-
-	-- --- Merge tier rule: max tier cannot merge ---
-	assertEqual(Merge.merge(6, 6), nil, "tier 6+6 cannot merge (MAX_TIER)")
-	assertEqual(Merge.merge(6, 5), nil, "tier 6+5 cannot merge")
-	assertEqual(Merge.merge(5, 6), nil, "tier 5+6 cannot merge")
-
-	-- --- Steal clamp under hostile inputs ---
+	-- --- Steal clamp under hostile inputs (production Steal module) ---
 	assertEqual(
 		Steal.compute(0 / 0, 100, 1) >= 1 and Steal.compute(0 / 0, 100, 1) <= 20,
 		true,
