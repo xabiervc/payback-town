@@ -11,18 +11,10 @@ local function getPlayers()
 	return game:GetService("Players")
 end
 
-local function getReplicatedStorage()
-	return game:GetService("ReplicatedStorage")
-end
-
-local SaveSchema =
-	require(getReplicatedStorage():WaitForChild("Payback"):WaitForChild("SaveSchema"))
-local Inbox = require(
-	getReplicatedStorage():WaitForChild("Payback"):WaitForChild("GameLogic"):WaitForChild("Inbox")
-)
-local Rivals = require(
-	getReplicatedStorage():WaitForChild("Payback"):WaitForChild("GameLogic"):WaitForChild("Rivals")
-)
+local SaveSchema = require("../../../ReplicatedStorage/Payback/SaveSchema")
+local Inbox = require("../../../ReplicatedStorage/Payback/GameLogic/Inbox")
+local Rivals = require("../../../ReplicatedStorage/Payback/GameLogic/Rivals")
+local SessionLock = require("../../../ReplicatedStorage/Payback/GameLogic/SessionLock")
 
 local DataStoreManager = {}
 DataStoreManager.__index = DataStoreManager
@@ -38,6 +30,16 @@ local SAVE_INTERVAL_SECONDS = 60 -- autosave interval
 
 -- Max consecutive autosave failures before giving up on a player (budget protection)
 local MAX_AUTOSAVE_FAILURES = 5
+
+type Clock = {
+	now: () -> number,
+}
+
+local DefaultClock: Clock = {
+	now = function(): number
+		return os.time()
+	end,
+}
 
 -- NOTE on UpdateAsync synchrony: Roblox DataStoreService methods are synchronous
 -- in Studio/Server Luau (they block until complete). If the runtime changes to
@@ -76,59 +78,34 @@ type StoreInterface = {
 	RemoveAsync: (self: StoreInterface, key: string) -> boolean,
 }
 
--- Mock store for testing (injectable)
-local MockStore = {}
-MockStore.__index = MockStore
-
-function MockStore.new(): StoreInterface
-	local self = setmetatable({}, MockStore)
-	self._data = {}
-	return self :: StoreInterface
-end
-
-function MockStore:GetAsync(key: string): any?
-	return self._data[key]
-end
-
-function MockStore:SetAsync(key: string, value: any): boolean
-	self._data[key] = value
-	return true
-end
-
-function MockStore:UpdateAsync(key: string, updateFn: (any?) -> any?): any?
-	local current = self._data[key]
-	local newValue = updateFn(current)
-	if newValue ~= nil then
-		self._data[key] = newValue
-	end
-	return newValue
-end
-
-function MockStore:RemoveAsync(key: string): boolean
-	self._data[key] = nil
-	return true
-end
-
 function DataStoreManager.new(
-	dataStoreService: any,
-	players: any,
-	store: StoreInterface
+	dataStoreService: any?,
+	players: any?,
+	store: StoreInterface?,
+	clock: Clock?,
+	storeBak: StoreInterface?
 ): DataStoreManager
 	local self = setmetatable({}, DataStoreManager)
 
-	-- Resolve services: injected params first, then game services (Studio)
-	local dss = dataStoreService or getDataStoreService()
-	local plrs = players or getPlayers()
+	-- Resolve stores: injected params first, then real game DataStores (Studio).
+	-- When a store is injected (tests), never touch game services: the injected
+	-- store backs both profile data and session locks.
+	if store ~= nil then
+		self._store = store
+		self._storeBak = storeBak
+		self._lockStore = store
+	else
+		local dss = getDataStoreService()
+		local profileStore = dss:GetDataStore(PROFILE_STORE_NAME)
+		local profileStoreBak = dss:GetDataStore(PROFILE_STORE_BAK_NAME)
+		local lockStore = dss:GetDataStore(LOCK_STORE_NAME)
+		self._store = profileStore
+		self._storeBak = profileStoreBak
+		self._lockStore = lockStore
+	end
 
-	-- Resolve DataStore objects
-	local profileStore = dss:GetDataStore(PROFILE_STORE_NAME)
-	local profileStoreBak = dss:GetDataStore(PROFILE_STORE_BAK_NAME)
-	local lockStore = dss:GetDataStore(LOCK_STORE_NAME)
-
-	self._store = store or profileStore
-	self._storeBak = profileStoreBak
-	self._lockStore = store and MockStore.new() or lockStore
-	self._players = plrs
+	self._sessionLock = SessionLock.new(self._lockStore, clock or DefaultClock)
+	self._players = players
 	self._profiles = {} -- [playerId] = ProfileData
 	self._dirty = {} -- [playerId] = true
 	self._saveConnections = {}
@@ -136,34 +113,21 @@ function DataStoreManager.new(
 	return self
 end
 
--- Acquire session lock atomically using UpdateAsync (compare-and-merge)
+-- Acquire session lock atomically via the injected SessionLock (compare-and-merge).
 function DataStoreManager:_acquireLock(playerId: string): boolean
-	local lockKey = "lock_" .. playerId
-	local ok, result = pcall(function()
-		return self._lockStore:UpdateAsync(lockKey, function(current)
-			if current == nil then
-				return os.time() + LOCK_TTL_SECONDS -- acquire lock with expiry
-			end
-			if type(current) == "number" and current > os.time() then
-				return current -- lock still held, don't overwrite
-			end
-			return os.time() + LOCK_TTL_SECONDS -- lock expired, re-acquire
-		end)
+	local ok, acquired = pcall(function()
+		return self._sessionLock:acquire(playerId)
 	end)
-
 	if not ok then
 		warn(string.format("DataStoreManager: lock update failed for %s", playerId))
 		return false
 	end
-
-	-- If we set the expiry time and it's in the future, we hold the lock
-	return result ~= nil and type(result) == "number" and result > os.time()
+	return acquired
 end
 
 function DataStoreManager:_releaseLock(playerId: string): boolean
-	local lockKey = "lock_" .. playerId
 	local ok, _ = pcall(function()
-		return self._lockStore:RemoveAsync(lockKey)
+		return self._sessionLock:release(playerId)
 	end)
 	return ok
 end
@@ -369,7 +333,14 @@ function DataStoreManager:processInbox(playerId: string): number
 	return processed
 end
 
--- Release session lock and save
+-- Release the session lock and clear the cached profile. Does not save.
+function DataStoreManager:releaseProfile(playerId: string)
+	self:_releaseLock(playerId)
+	self._profiles[playerId] = nil
+	self._dirty[playerId] = nil
+end
+
+-- Release session lock and save: save profile, release lock, clear cache.
 function DataStoreManager:releasePlayer(player: Player)
 	local playerId = tostring(player.UserId)
 
@@ -378,14 +349,7 @@ function DataStoreManager:releasePlayer(player: Player)
 		self:saveProfile(player)
 	end
 
-	-- Release lock
-	if self._lockStore then
-		self:_releaseLock(playerId)
-	end
-
-	-- Clean up cache
-	self._profiles[playerId] = nil
-	self._dirty[playerId] = nil
+	self:releaseProfile(playerId)
 end
 
 -- Create default profile for new player
