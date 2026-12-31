@@ -159,4 +159,10 @@ EconomyConfig.rivals = {
 	},
 }
 
+EconomyConfig.prestige = {
+	base_cost = 1000,
+	multiplier_per_level = 0.15,
+	max_level = 10,
+}
+
 return EconomyConfig

@@ -63,7 +63,7 @@ function DecorationShop.buy(
 	table.insert(newOwned, defIndex)
 	local newState = {
 		owned = newOwned,
-		totalRating = state.totalRating - def.cost,
+		totalRating = state.totalRating + def.rating,
 	}
 
 	return {

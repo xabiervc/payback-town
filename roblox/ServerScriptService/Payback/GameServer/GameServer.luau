@@ -11,7 +11,7 @@ GameServer.__index = GameServer
 
 local RemoteValidators = require("../../../ReplicatedStorage/Payback/GameLogic/RemoteValidators")
 local EconomyConfig = require("../../../ReplicatedStorage/Payback/Config/EconomyConfig")
-local DataStoreManager = require(script.Parent.DataStoreManager)
+local DataStoreManager = require("./DataStoreManager")
 local Grid = require("../../../ReplicatedStorage/Payback/GameLogic/Grid")
 local Merge = require("../../../ReplicatedStorage/Payback/GameLogic/Merge")
 local SellValue = require("../../../ReplicatedStorage/Payback/GameLogic/SellValue")
@@ -20,6 +20,7 @@ local DecorationShop = require("../../../ReplicatedStorage/Payback/GameLogic/Dec
 local WelcomeGift = require("../../../ReplicatedStorage/Payback/GameLogic/WelcomeGift")
 local Harvest = require("../../../ReplicatedStorage/Payback/GameLogic/Harvest")
 local Rivals = require("../../../ReplicatedStorage/Payback/GameLogic/Rivals")
+local TokenBucket = require("../../../ReplicatedStorage/Payback/GameLogic/TokenBucket")
 
 local function getPlayers()
 	return game:GetService("Players")
@@ -35,9 +36,18 @@ local DefaultClock = {
 	end,
 }
 
--- Minimum seconds between two invocations of the same remote by one player
--- (rate-limit guard, finding F5 of roblox/docs/R3_SERVER_REVIEW.md).
-local RATE_LIMIT_MIN_INTERVAL_SECONDS = 1
+-- Token-bucket rate limits per remote action: { burst, refill tokens/sec }.
+-- Defaults allow normal fast play (for example 10 merges in 3 seconds) while
+-- rejecting sustained abuse (hundreds of calls per second).
+local DEFAULT_RATE_LIMITS = {
+	SpawnRequest = { burst = 10, refill = 1.0 },
+	MergeRequest = { burst = 10, refill = 1.0 },
+	CollectRequest = { burst = 10, refill = 1.0 },
+	BuyDecorationRequest = { burst = 10, refill = 1.0 },
+	PaybackVisitRequest = { burst = 1, refill = 0.01 }, -- one-per-day is enforced separately
+	WelcomeGiftRequest = { burst = 1, refill = 0.01 },
+	PrestigeRequest = { burst = 5, refill = 0.1 },
+}
 
 local REMOTE_NAMES = {
 	"SpawnRequest",
@@ -56,7 +66,8 @@ function GameServer.new(
 	replicatedStorage: any?,
 	remotes: { [string]: any }?,
 	dataStoreManager: any?,
-	clock: { now: () -> number }?
+	clock: { now: () -> number }?,
+	rateLimits: { [string]: { burst: number, refill: number } }?
 ): GameServer
 	local self = setmetatable({}, GameServer)
 
@@ -66,7 +77,9 @@ function GameServer.new(
 	self._replicatedStorage = replicatedStorage or getReplicatedStorage()
 	self._dataStoreManager = dataStoreManager or DataStoreManager.new()
 	self._clock = clock or DefaultClock
-	self._lastAction = {} -- [playerId][remoteName] = timestamp
+	self._rateLimits = rateLimits or DEFAULT_RATE_LIMITS
+	-- One token bucket per player per remote action.
+	self._buckets = {} -- [playerId][remoteName] = TokenBucket
 	return self
 end
 
@@ -79,6 +92,32 @@ function GameServer:_resolveRemotes()
 	for _, name in ipairs(REMOTE_NAMES) do
 		self._remotes[name] = NetworkFolder:WaitForChild(name)
 	end
+end
+
+function GameServer:_ensureBucket(playerId: string, remoteName: string): TokenBucket
+	local bucketByPlayer = self._buckets[playerId]
+	if not bucketByPlayer then
+		bucketByPlayer = {}
+		self._buckets[playerId] = bucketByPlayer
+	end
+	local bucket = bucketByPlayer[remoteName]
+	if not bucket then
+		local cfg = self._rateLimits[remoteName]
+		if cfg then
+			bucket = TokenBucket.new(cfg.burst, cfg.refill, self._clock)
+		else
+			-- No rate limit configured for this remote.
+			bucket = TokenBucket.new(0, 0, self._clock)
+		end
+		bucketByPlayer[remoteName] = bucket
+	end
+	return bucket
+end
+
+function GameServer:_consumeToken(player: Player, remoteName: string): boolean
+	local playerId = tostring(player.UserId)
+	local bucket = self:_ensureBucket(playerId, remoteName)
+	return bucket:consume(1)
 end
 
 function GameServer:_connectRemotes()
@@ -131,26 +170,6 @@ function GameServer:start()
 			self._dataStoreManager:autosave()
 		end
 	end)
-end
-
-function GameServer:_checkRateLimit(
-	player: Player,
-	remoteName: string,
-	minIntervalSeconds: number
-): boolean
-	local playerId = tostring(player.UserId)
-	local now = self._clock.now()
-	local byPlayer = self._lastAction[playerId]
-	if not byPlayer then
-		byPlayer = {}
-		self._lastAction[playerId] = byPlayer
-	end
-	local last = byPlayer[remoteName] or 0
-	if now - last < minIntervalSeconds then
-		return false
-	end
-	byPlayer[remoteName] = now
-	return true
 end
 
 function GameServer:onPlayerAdded(player: Player)
@@ -208,7 +227,7 @@ function GameServer:handleSpawn(player: Player, ...)
 	if select("#", ...) > 1 then
 		return { success = false, message = "Extra arguments" }
 	end
-	if not self:_checkRateLimit(player, "SpawnRequest", RATE_LIMIT_MIN_INTERVAL_SECONDS) then
+	if not self:_consumeToken(player, "SpawnRequest") then
 		return { success = false, message = "Too many requests" }
 	end
 
@@ -232,12 +251,14 @@ function GameServer:handleSpawn(player: Player, ...)
 	self._dataStoreManager:markDirty(player)
 
 	-- Replicate update
-	self._remotes.DataUpdate:FireClient(player, {
-		type = "spawn",
-		cellIndex = cellIndex,
-		tier = 1,
-		profile = profile,
-	})
+	if self._remotes.DataUpdate then
+		self._remotes.DataUpdate:FireClient(player, {
+			type = "spawn",
+			cellIndex = cellIndex,
+			tier = 1,
+			profile = profile,
+		})
+	end
 
 	return { success = true, message = "Spawned acorn" }
 end
@@ -248,7 +269,7 @@ function GameServer:handleMerge(player: Player, ...)
 	if select("#", ...) > 2 then
 		return { success = false, message = "Extra arguments" }
 	end
-	if not self:_checkRateLimit(player, "MergeRequest", RATE_LIMIT_MIN_INTERVAL_SECONDS) then
+	if not self:_consumeToken(player, "MergeRequest") then
 		return { success = false, message = "Too many requests" }
 	end
 
@@ -298,7 +319,7 @@ function GameServer:handleBuyDecoration(player: Player, ...)
 	if select("#", ...) > 1 then
 		return { success = false, message = "Extra arguments" }
 	end
-	if not self:_checkRateLimit(player, "BuyDecorationRequest", RATE_LIMIT_MIN_INTERVAL_SECONDS) then
+	if not self:_consumeToken(player, "BuyDecorationRequest") then
 		return { success = false, message = "Too many requests" }
 	end
 
@@ -370,9 +391,6 @@ function GameServer:handlePaybackVisit(player: Player, ...)
 	if select("#", ...) > 1 then
 		return { success = false, message = "Extra arguments" }
 	end
-	if not self:_checkRateLimit(player, "PaybackVisitRequest", RATE_LIMIT_MIN_INTERVAL_SECONDS) then
-		return { success = false, message = "Too many requests" }
-	end
 
 	local ok, err = RemoteValidators.validatePaybackVisit(rivalId, EconomyConfig.rivals)
 	if not ok then
@@ -389,10 +407,15 @@ function GameServer:handlePaybackVisit(player: Player, ...)
 		return { success = false, message = "Profile not loaded" }
 	end
 
-	-- One payback visit per day per player (server clock, injected for tests)
+	-- One payback visit per day per player (server clock, injected for tests).
+	-- Checked before the rate limit so the business-rule message takes priority.
 	local today = os.date("%Y-%m-%d", self._clock.now())
 	if profile.lastPaybackDate == today then
 		return { success = false, message = "Already visited a rival today" }
+	end
+
+	if not self:_consumeToken(player, "PaybackVisitRequest") then
+		return { success = false, message = "Too many requests" }
 	end
 
 	local rival = Rivals.getRivalById(EconomyConfig.rivals :: any, rivalId)
@@ -456,7 +479,7 @@ function GameServer:handleCollect(player: Player, ...)
 	if select("#", ...) > 1 then
 		return { success = false, message = "Extra arguments" }
 	end
-	if not self:_checkRateLimit(player, "CollectRequest", RATE_LIMIT_MIN_INTERVAL_SECONDS) then
+	if not self:_consumeToken(player, "CollectRequest") then
 		return { success = false, message = "Too many requests" }
 	end
 
@@ -535,7 +558,7 @@ function GameServer:handlePrestige(player: Player, ...)
 	if select("#", ...) > 0 then
 		return { success = false, message = "Extra arguments" }
 	end
-	if not self:_checkRateLimit(player, "PrestigeRequest", RATE_LIMIT_MIN_INTERVAL_SECONDS) then
+	if not self:_consumeToken(player, "PrestigeRequest") then
 		return { success = false, message = "Too many requests" }
 	end
 
