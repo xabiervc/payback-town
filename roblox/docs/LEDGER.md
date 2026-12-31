@@ -54,17 +54,17 @@ Excluded from denominator (OUT-OF-DEMO-SCOPE, written reasons in R2_TRACEABILITY
 | pl.16 | Mutation proofs | 5 critical boundary rules (Steal/Merge/Offline/Prestige/Grid) | VERIFIED | `tests/run_all.luau` Suites M1-M5 |
 | pl.17 | Welcome gift rule (+50 acorns once) | Ported from Godot `claim_welcome_gift_if_needed` | VERIFIED | `tests/run_all.luau` Suite 17 |
 | pl.18 | Golden Acorn harvest rule | tier-6 collect frees cell, pays sellValue×2 | VERIFIED | `tests/run_all.luau` Suite 18 |
-| pl.19 | try_daily_payback cooldown | One payback per day per player (profile.lastPaybackDate vs injected clock) + per-handler rate limits | PENDING | Phase Q3/Q4; not yet executed on production handlers |
-| pl.23 | Coins >= 0 (fuzz invariant) | GameServer buy/affordability keeps coins ≥ 0 | PENDING | Phase Q3 invariant tests; not yet executed |
-| pl.31 | Rivals structure (schema validation) | EconomyConfig.rivals (4 rivals) exercised by selectRivals/getRivalById | PENDING | explicit assertion to add in Q1/Q3; Suite 23 uses rivals data |
-| pl.32 | Save version (schema validation) | SaveSchema.SCHEMA_VERSION = 2; validate rejects ≠2 | PENDING | explicit loadProfile version check in Q2 suite |
+| pl.19 | try_daily_payback cooldown | One payback per day per player (profile.lastPaybackDate vs injected clock) + per-handler rate limits | VERIFIED | `tests/run_all.luau` Suite 25 (GameServer): same-day second payback rejected |
+| pl.23 | Coins >= 0 (fuzz invariant) | GameServer buy/affordability keeps coins ≥ 0 | VERIFIED | `tests/run_all.luau` Suite 25 (GameServer): coins invariant check |
+| pl.31 | Rivals structure (schema validation) | EconomyConfig.rivals (4 rivals) exercised by selectRivals/getRivalById | VERIFIED | `tests/run_all.luau` Suite 23: selectRivals/getRivalById against rivals data |
+| pl.32 | Save version (schema validation) | SaveSchema.SCHEMA_VERSION = 2; validate rejects ≠2 | VERIFIED | `tests/run_all.luau` Suite 20: loadProfile version validation |
 | pl.33 | Daily payback + cooldown (demo flow) | End-to-end payback visit → rival inbox → processInbox | PENDING | Phase Q4 |
 | pl.35 | Discoveries catalog (demo flow) | SaveSchema.discoveredTiers field validated; catalog UI in Phase U/A | PENDING | SaveSchema.validate covers field; UI later |
 | pl.36 | v1 → v2 save migration (demo flow) | loadProfile validates + migrates v1 → v2 | PENDING | Phase Q2 loadProfile end-to-end |
 | pl.38 | Save robustness (atomic, .bak, corruption) | Backup write on save, backup fallback on load, corruption → migration → default | PENDING | Phase Q2 |
 | pl.39 | Empty/truncated save → defaults (demo flow) | data == nil or invalid-after-migration → SaveSchema.defaultProfile | PENDING | Phase Q2 loadProfile |
 
-pure-logic score: 18/27 checks = 66.7% → **13.3 points**
+pure-logic score: 22/27 checks = 81.5% → **16.3 points**
 
 ### server+persistence (20 points)
 
@@ -130,24 +130,24 @@ testing-publish score: 2/4 checks = 50% → **5.0 points**
 | Block | Weight | Points Earned |
 |-------|--------|---------------|
 | spec | 5 | 5.0 |
-| pure-logic | 20 | 13.3 |
+| pure-logic | 20 | 16.3 |
 | server+persistence | 20 | 16.0 |
 | ui | 25 | 4.2 |
 | async-payback | 15 | 11.25 |
 | tutorial-localization | 5 | 3.0 |
 | testing-publish | 10 | 5.0 |
-| **Total** | **100** | **57.75** |
+| **Total** | **100** | **60.75** |
 
-**Current percentage: 57.75/100 = 57.75%**
+**Current percentage: 60.75/100 = 60.75%**
 
-Honest baseline: the previous report claimed 51.5% with sp.2/sp.3 marked VERIFIED although they exercised local logic copies (forbidden by the owner audit), and with 21 traceability gaps left PENDING without triage. This ledger restores sp.2/sp.3 as NOT VERIFIED in the denominator was the stale state; the current verified state has sp.2 VERIFIED via real SessionLock + DataStoreManager (Q2) and sp.3 VERIFIED via real RemoteValidators (Q1), yielding the 57.75% result shown above with triaged traceability gaps (IN-SCOPE: port/test now; OUT-OF-DEMO-SCOPE: excluded with written reason).
+Honest baseline: the previous report claimed 51.5% with sp.2/sp.3 marked VERIFIED although they exercised local logic copies (forbidden by the owner audit), and with 21 traceability gaps left PENDING without triage. This ledger restores sp.2/sp.3 as NOT VERIFIED in the denominator was the stale state; the current verified state has sp.2 VERIFIED via real SessionLock + DataStoreManager (Q2) and sp.3 VERIFIED via real RemoteValidators (Q1), with Q3 extending verification to pl.19, pl.23, pl.31, pl.32 via Suite 25 (GameServer handler tests), yielding the 60.75% result shown above with triaged traceability gaps (IN-SCOPE: port/test now; OUT-OF-DEMO-SCOPE: excluded with written reason).
 
 ## Stop Condition Tracking
 
 Per owner instructions: may end only when every task through R7 is VERIFIED, OWNER-ACTION (with exact steps), or BLOCKED (with documented root cause).
 
 - spec: ⬜ COMPLETE (5.0/5)
-- pure-logic: ⬜ PARTIAL (13.3/20) — pl.19/pl.23/pl.31/pl.32/pl.33/pl.35/pl.36/pl.38/pl.39 pending Phase Q
+- pure-logic: ⬜ PARTIAL (16.3/20) — pl.33/pl.35/pl.36/pl.38/pl.39 pending Phase Q; pl.19/pl.23/pl.31/pl.32 VERIFIED via Q3 GameServer handler tests
 - server+persistence: ⬜ PARTIAL (16.0/20) — sp.1 through sp.4 VERIFIED; sp.5 Studio save/load OWNER-ACTION
 - ui: ⬜ PARTIAL (4.2/25)
 - async-payback: ⬜ PARTIAL (11.25/15) — ap.4 Studio OWNER-ACTION
@@ -168,4 +168,4 @@ Per owner instructions: may end only when every task through R7 is VERIFIED, OWN
 - Rojo build: `rojo build rojo.project.json --output output/PaybackTown.rbxlx` — exits 0.
 - Secret scan: `gh api repos/xabiervc/payback-town/secret-scanning/alerts` → `[]` (exit 0), no alerts.
 - Traceability table: 40/59 Godot tests have Luau counterparts (~68%); pl.19–pl.39 triaged in `roblox/docs/R2_TRACEABILITY_TABLE.md` with written reasons.
-- Mutation proofs: 5 critical boundary rules (M1–M5) pass; real RED/GREEN mutation proofs on RemoteValidators (Q1, break NaN guard → FAIL, restore → PASS) and SessionLock (Q2, break TTL → FAIL, restore → PASS); DataStoreManager backup-write proof; Inbox field-refactor; Suite 20 real SessionLock/DataStoreManager verification.
+- Mutation proofs: 5 critical boundary rules (M1–M5) pass; real RED/GREEN mutation proofs on RemoteValidators (Q1, break NaN guard → FAIL, restore → PASS) and SessionLock (Q2, break TTL → FAIL, restore → PASS); DataStoreManager backup-write proof; Inbox field-refactor; Suite 20 real SessionLock/DataStoreManager verification; Q3 GameServer handler tests (mutation proof on spawn energy check); Suite 25 (GameServer): 25 handler tests pass exit=0; 25 spawns within burst; 200 spawns with burst=2 rejected; refill over time.
