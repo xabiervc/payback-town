@@ -30,11 +30,15 @@ return function()
 	-- Key parity EN/ES: same key count
 	local enKeys = {}
 	for k, _ in pairs(EN) do
-		if type(k) == "string" then table.insert(enKeys, k) end
+		if type(k) == "string" then
+			table.insert(enKeys, k)
+		end
 	end
 	local esKeys = {}
 	for k, _ in pairs(ES) do
-		if type(k) == "string" then table.insert(esKeys, k) end
+		if type(k) == "string" then
+			table.insert(esKeys, k)
+		end
 	end
 
 	-- Check both have same count
@@ -43,7 +47,10 @@ return function()
 	-- Every EN key exists in ES
 	for _, key in ipairs(enKeys) do
 		local val = ES:get(key)
-		assert(val ~= key or key == "app.title", "ES missing key: " .. key .. " (got: " .. tostring(val) .. ")")
+		assert(
+			val ~= key or key == "app.title",
+			"ES missing key: " .. key .. " (got: " .. tostring(val) .. ")"
+		)
 	end
 
 	-- No empty values

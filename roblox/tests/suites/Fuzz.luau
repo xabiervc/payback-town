@@ -30,10 +30,16 @@ return function()
 		local stolen = Steal.compute(roll, rating, petBonus)
 		if stolen < 1 or stolen > 20 then
 			invariantFailures = invariantFailures + 1
-			warn(string.format(
-				"FAIL iteration %d: steal=%d out of bounds (roll=%d, rating=%d, petBonus=%d)",
-				i, stolen, roll, rating, petBonus
-			))
+			warn(
+				string.format(
+					"FAIL iteration %d: steal=%d out of bounds (roll=%d, rating=%d, petBonus=%d)",
+					i,
+					stolen,
+					roll,
+					rating,
+					petBonus
+				)
+			)
 		end
 
 		-- Invariant: grid always valid
@@ -61,10 +67,17 @@ return function()
 		end
 	end
 
-	assert(invariantFailures == 0, string.format(
-		"Fuzz test: %d invariant failures out of %d iterations (seed %d)",
-		invariantFailures, iterations, SEED
-	))
+	assert(
+		invariantFailures == 0,
+		string.format(
+			"Fuzz test: %d invariant failures out of %d iterations (seed %d)",
+			invariantFailures,
+			iterations,
+			SEED
+		)
+	)
 
-	print(string.format("Fuzz test: %d iterations, 0 invariant violations, seed %d", iterations, SEED))
+	print(
+		string.format("Fuzz test: %d iterations, 0 invariant violations, seed %d", iterations, SEED)
+	)
 end

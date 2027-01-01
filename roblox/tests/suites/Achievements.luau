@@ -6,7 +6,13 @@ local Achievements = require("../ReplicatedStorage/Payback/GameLogic/Achievement
 
 local defs = {
 	{ id = "first_merge", name = "First Steps", tier = 1, target = 1, stat = "merges_total" },
-	{ id = "merge_master_10", name = "Merge Apprentice", tier = 2, target = 10, stat = "merges_total" },
+	{
+		id = "merge_master_10",
+		name = "Merge Apprentice",
+		tier = 2,
+		target = 10,
+		stat = "merges_total",
+	},
 	{ id = "streak_7", name = "Weekly Wanderer", tier = 2, target = 7, stat = "streak_count" },
 	{ id = "combo_5", name = "Combo Initiate", tier = 2, target = 5, stat = "best_combo" },
 }

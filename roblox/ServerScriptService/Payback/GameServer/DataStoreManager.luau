@@ -259,7 +259,9 @@ end
 -- (for example markProcessed appending to processedIds) write back to the
 -- profile. SaveSchema stores processed IDs under `processedActionIds`, while
 -- the pure Inbox module expects `processedIds`.
-local function profileInboxView(profile: ProfileData): { actions: any, processedIds: any, maxSize: number }
+local function profileInboxView(
+	profile: ProfileData
+): { actions: any, processedIds: any, maxSize: number }
 	return {
 		actions = profile.inbox,
 		processedIds = profile.processedActionIds,
@@ -277,7 +279,9 @@ function DataStoreManager:addInboxAction(
 	if profile then
 		-- Player online: modify in-memory profile, mark dirty
 		local view = profileInboxView(profile)
-		if not Inbox.isActionProcessed(view, action.id) and not Inbox.isActionPending(view, action.id) then
+		if
+			not Inbox.isActionProcessed(view, action.id) and not Inbox.isActionPending(view, action.id)
+		then
 			while #profile.inbox >= view.maxSize do
 				table.remove(profile.inbox, 1)
 			end

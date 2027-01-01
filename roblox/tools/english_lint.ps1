@@ -19,7 +19,8 @@ Passes (exit 0) if the only non-ASCII text is in the documented exception files.
 # Exception files that are allowed to contain Spanish text.
 $exceptionFiles = @(
     "roblox/spec/i18n_es.json",
-    "roblox/ReplicatedStorage/Payback/I18n/ES.luau"
+    "roblox/ReplicatedStorage/Payback/I18n/ES.luau",
+    "roblox/tests/suites/I18n.luau"
 )
 
 # Common Spanish words that should NOT appear in non-exception files.
@@ -33,6 +34,7 @@ $spanishWords = @(
 
 $asciiMax = 127
 $extensions = @("luau", "lua", "json", "md", "ps1")
+$repoRoot = Resolve-Path (Join-Path $PSScriptRoot "..\..")
 
 # --- Helper Functions ---
 
@@ -41,9 +43,15 @@ function Is-SpanishWord($word) {
     return $spanishWords -contains $lowerWord
 }
 
+# Spanish-specific accented character codes (not general non-ASCII like em dash, arrow, etc.)
+# Inverted exclamation(161), inverted question(191), A-acute(193), E-acute(201), I-acute(205),
+# O-acute(211), U-acute(218), U-umlaut(220), N-tilde(209), a-acute(225), e-acute(233),
+# i-acute(237), o-acute(243), u-acute(250), u-umlaut(252), n-tilde(241)
+$spanishCodes = @(161, 191, 193, 201, 205, 211, 218, 209, 220, 225, 233, 237, 241, 243, 250, 252)
+
 function Has-AccentedChars($text) {
     foreach ($char in $text.ToCharArray()) {
-        if ([int]$char -ge 128) {
+        if ($spanishCodes -contains [int]$char) {
             return $true
         }
     }
@@ -60,7 +68,7 @@ $violations = @()
 $cleanFiles = @()
 
 foreach ($file in $allFiles) {
-    $relativePath = $file.FullName
+    $relativePath = $file.FullName.Substring($repoRoot.Path.Length).TrimStart("\/").Replace("\", "/")
 
     # Skip exception files
     $isException = $false
@@ -76,7 +84,7 @@ foreach ($file in $allFiles) {
         continue
     }
 
-    $fileContent = Get-Content -Path $file.FullName -ErrorAction SilentlyContinue
+    $fileContent = Get-Content -Path $file.FullName -Encoding utf8 -ErrorAction SilentlyContinue
     if (-not $fileContent) { continue }
 
     $fileHasViolation = $false

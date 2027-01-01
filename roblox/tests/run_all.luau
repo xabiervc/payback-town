@@ -753,7 +753,30 @@ runSuite("MockStore", function()
 
 	-- Discoveries catalog: discoveredTiers field validation
 	do
-		local valid, err = SaveSchema.validate({ version = 2, playerId = "px", coins = 0, grid = {}, spawnEnergy = 0, decorationsOwned = {}, discoveredTiers = "not_a_table", petsOwned = {}, activePetId = "", prestigeLevel = 0, feudScore = 0, streakCount = 0, lastLoginDate = "", actionQueue = {}, processedActionIds = {}, villageName = "X", welcomeGiftClaimed = false, inbox = {}, inboxProcessedIds = {}, rivalRating = 0, tutorialCompleted = false, language = "EN" })
+		local valid, err = SaveSchema.validate({
+			version = 2,
+			playerId = "px",
+			coins = 0,
+			grid = {},
+			spawnEnergy = 0,
+			decorationsOwned = {},
+			discoveredTiers = "not_a_table",
+			petsOwned = {},
+			activePetId = "",
+			prestigeLevel = 0,
+			feudScore = 0,
+			streakCount = 0,
+			lastLoginDate = "",
+			actionQueue = {},
+			processedActionIds = {},
+			villageName = "X",
+			welcomeGiftClaimed = false,
+			inbox = {},
+			inboxProcessedIds = {},
+			rivalRating = 0,
+			tutorialCompleted = false,
+			language = "EN",
+		})
 		assertEqual(valid, false, "invalid discoveredTiers rejected by validation")
 		assertEqual(string.find(err, "discoveredTiers") ~= nil, true, "error mentions discoveredTiers")
 	end

@@ -11,8 +11,14 @@ return function()
 	assert(prestige:currentMultiplier() == 1.0, "multiplier starts at 1.0x")
 
 	for level = 1, 10 do
-		assert(prestige:cost(level) == 1000 * level, "cost(level " .. level .. ") == " .. tostring(1000 * level))
-		assert(prestige:multiplier(level) == 1.0 + 0.15 * level, "multiplier(level " .. level .. ") == 1 + 0.15*" .. level)
+		assert(
+			prestige:cost(level) == 1000 * level,
+			"cost(level " .. level .. ") == " .. tostring(1000 * level)
+		)
+		assert(
+			prestige:multiplier(level) == 1.0 + 0.15 * level,
+			"multiplier(level " .. level .. ") == 1 + 0.15*" .. level
+		)
 	end
 
 	assert(prestige:currentMultiplier() == 1.0, "currentMultiplier at level 0 == 1.0x")
