@@ -314,7 +314,7 @@ local function onForageClicked()
 		return
 	end
 	if profile.spawnEnergy <= 0 then
-		showMessage("No energy - wait for regen", 2)
+		showMessage(I18n("toast.no_energy"), 2)
 		return
 	end
 
@@ -383,8 +383,8 @@ local function onLanguageClicked()
 	mergeBtn.Text = I18n("action.merge_complete", { "", 0 })
 	decorBtn.Text = I18n("tab.my_hollow")
 	rivalBtn.Text = I18n("choose.rival")
-	langBtn.Text = if currentLanguage == "EN" then "EN/ES" else "EN/ES"
-	showMessage("Language: " .. currentLanguage, 2)
+	langBtn.Text = I18n("lang.toggle")
+	showMessage(I18n("toast.language", { currentLanguage }), 2)
 end
 
 -- ============================================

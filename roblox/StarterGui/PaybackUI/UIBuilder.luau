@@ -284,7 +284,7 @@ function UIBuilder.build(playerGui: ScreenGui)
 		container,
 		UDim2.new(0, 100, 0, 32),
 		UDim2.new(1, -110, 0, 20),
-		"EN/ES",
+		I18n("lang.toggle"),
 		Color3.fromRGB(144, 224, 144),
 		Color3.fromRGB(0, 0, 0)
 	)
