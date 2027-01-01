@@ -751,6 +751,13 @@ runSuite("MockStore", function()
 		assertEqual(profile.coins, 77, "v1 coins preserved through migration")
 	end
 
+	-- Discoveries catalog: discoveredTiers field validation
+	do
+		local valid, err = SaveSchema.validate({ version = 2, playerId = "px", coins = 0, grid = {}, spawnEnergy = 0, decorationsOwned = {}, discoveredTiers = "not_a_table", petsOwned = {}, activePetId = "", prestigeLevel = 0, feudScore = 0, streakCount = 0, lastLoginDate = "", actionQueue = {}, processedActionIds = {}, villageName = "X", welcomeGiftClaimed = false, inbox = {}, inboxProcessedIds = {}, rivalRating = 0, tutorialCompleted = false, language = "EN" })
+		assertEqual(valid, false, "invalid discoveredTiers rejected by validation")
+		assertEqual(string.find(err, "discoveredTiers") ~= nil, true, "error mentions discoveredTiers")
+	end
+
 	-- Corrupted data: validate fails -> migration -> default
 	do
 		local store = MockStore.new()
@@ -938,6 +945,22 @@ runSuite("MockStore", function()
 		manager:releasePlayer(playerOf("p16"))
 		assertEqual(store:GetAsync("p16").coins, 99, "releasePlayer saves before releasing")
 		assertEqual(manager:getProfile("p16"), nil, "cache cleared after releasePlayer")
+	end
+
+	-- Backup write on saveProfile
+	do
+		local primary = MockStore.new()
+		local backup = MockStore.new()
+		local players = fakePlayers()
+		players:add("p17")
+		local manager = DataStoreManager.new(nil, players, primary, fakeClock(14000), backup)
+		manager._profiles["p17"] = baseProfile("p17")
+		manager._profiles["p17"].coins = 42
+		manager._dirty["p17"] = true
+
+		assertEqual(manager:saveProfile(playerOf("p17")), true, "saveProfile succeeds")
+		assertEqual(backup:GetAsync("p17").coins, 42, "backup store written on save")
+		assertEqual(backup:GetAsync("p17").version, 2, "backup store has v2 profile")
 	end
 end)
 
