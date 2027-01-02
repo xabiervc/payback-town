@@ -73,8 +73,12 @@ Open Studio, enable "Studio as MCP server", quick-connect the client, restart th
 
 Created at `.github/workflows/roblox.yml` (pushed to origin/main). Runs:
 1. `stylua --check` on all `.luau` files
-2. `lune run tests/run_all.luau` (21 suites)
-3. `rojo build rojo.project.json --output ...` (Rojo deserialization check)
+2. `pwsh ./tools/english_lint.ps1` (English-only lint)
+3. `pwsh ./tools/guard_tests.ps1` (Guard tests: no forbidden local functions, no mirrors comments, require production module, ledger mutation proofs)
+4. `lune run tests/run_all.luau` (35 suites + 5 mutation proofs)
+5. `rojo build rojo.project.json --output ...` (Rojo deserialization check)
+
+Local verification: all 35 suites pass exit=0, StyLua clean, English lint clean, guard tests pass (including -Proof RED/GREEN/RED cycle).
 
 First GitHub run not yet confirmed green (tp.2 pending).
 

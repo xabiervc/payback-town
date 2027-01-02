@@ -52,6 +52,13 @@ local HostileInputSuite = require("../tests/suites/HostileInput")
 local MockStoreSuite = require("../tests/suites/MockStore")
 local GameServerSuite = require("../tests/suites/GameServer")
 
+-- Q5: UI logic modules (pure Luau, testable in Lune)
+local BoardControllerSuite = require("../tests/suites/BoardController")
+local TutorialControllerSuite = require("../tests/suites/TutorialController")
+local LayoutMathSuite = require("../tests/suites/LayoutMath")
+local ToastQueueSuite = require("../tests/suites/ToastQueue")
+local I18nBindingSuite = require("../tests/suites/I18nBinding")
+
 -- Mutation proofs
 local MutationStealSuite = require("../tests/suites/MutationSteal")
 local MutationMergeSuite = require("../tests/suites/MutationMerge")
@@ -88,6 +95,13 @@ runSuite("Inbox", InboxSuite)
 runSuite("HostileInput", HostileInputSuite)
 runSuite("MockStore", MockStoreSuite)
 runSuite("GameServer", GameServerSuite)
+
+-- Q5: UI logic modules
+runSuite("BoardController", BoardControllerSuite)
+runSuite("TutorialController", TutorialControllerSuite)
+runSuite("LayoutMath", LayoutMathSuite)
+runSuite("ToastQueue", ToastQueueSuite)
+runSuite("I18nBinding", I18nBindingSuite)
 
 -- Mutation proofs
 runSuite("Mutation: Steal Clamp", MutationStealSuite)

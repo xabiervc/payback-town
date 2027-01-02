@@ -279,7 +279,10 @@ return function()
 		for _ = 1, 6 do
 			manager:autosave()
 		end
-		assert(manager._autosaveFailures["p7"] == 5, "autosave stops retrying after 5 failures (budget)")
+		assert(
+			manager._autosaveFailures["p7"] == 5,
+			"autosave stops retrying after 5 failures (budget)"
+		)
 	end
 
 	-- addInboxAction / processInbox end to end (online player)
@@ -382,5 +385,109 @@ return function()
 		assert(manager:saveProfile(playerOf("p17")) == true, "saveProfile succeeds")
 		assert(backup:GetAsync("p17").coins == 42, "backup store written on save")
 		assert(backup:GetAsync("p17").version == 2, "backup store has v2 profile")
+	end
+
+	-- Q4: Duplicate payback delivery — same action ID processed once only
+	do
+		local store = MockStore.new()
+		local players = fakePlayers()
+		players:add("p18")
+		local manager = DataStoreManager.new(nil, players, store, fakeClock(15000))
+		manager._profiles["p18"] = baseProfile("p18")
+
+		local action = { id = "dup-pay", type = "payback", payload = { amount = 5 }, ts = 1000 }
+		assert(manager:addInboxAction("p18", action) == true, "first add succeeds")
+		-- duplicate id not stored twice (return value may be true, check inbox count)
+		manager:addInboxAction("p18", action)
+		assert(#manager:getProfile("p18").inbox == 1, "only one copy stored")
+
+		local processed = manager:processInbox("p18")
+		assert(processed == 1, "one action processed")
+		assert(manager:getProfile("p18").coins == 25, "payback applied once (20 + 5)")
+
+		-- Re-processing yields nothing new
+		local processed2 = manager:processInbox("p18")
+		assert(processed2 == 0, "no new actions on re-process")
+		assert(manager:getProfile("p18").coins == 25, "coins unchanged on re-process")
+	end
+
+	-- Q4: Stale rival entry — payback to unknown rival id stored in inbox (validation at handler layer)
+	do
+		local store = MockStore.new()
+		local players = fakePlayers()
+		players:add("p19")
+		local manager = DataStoreManager.new(nil, players, store, fakeClock(16000))
+		manager._profiles["p19"] = baseProfile("p19")
+
+		local result = manager:addInboxAction("p19", {
+			id = "spoofed",
+			type = "payback",
+			payload = { amount = 99 },
+			ts = 1000,
+		})
+		assert(result == true, "inbox stores any action (validation at handler layer)")
+		assert(#manager:getProfile("p19").inbox == 1, "spoofed action stored in inbox")
+	end
+
+	-- Q4: Action ordering — FIFO processing
+	do
+		local store = MockStore.new()
+		local players = fakePlayers()
+		players:add("p20")
+		local manager = DataStoreManager.new(nil, players, store, fakeClock(17000))
+		manager._profiles["p20"] = baseProfile("p20")
+
+		for i = 1, 5 do
+			manager:addInboxAction("p20", {
+				id = "order-" .. i,
+				type = "payback",
+				payload = { amount = i },
+				ts = i,
+			})
+		end
+
+		local pending = manager:getProfile("p20").inbox
+		assert(#pending == 5, "5 actions stored")
+		-- Verify FIFO order
+		for i = 1, 5 do
+			assert(pending[i].id == "order-" .. i, "action " .. i .. " in FIFO position")
+		end
+
+		local processed = manager:processInbox("p20")
+		assert(processed == 5, "all 5 actions processed")
+		assert(
+			manager:getProfile("p20").coins == 20 + 15,
+			"all payback amounts applied (20 + 1+2+3+4+5)"
+		)
+	end
+
+	-- Q4: Two simulated servers contend for one player with payback flow
+	do
+		local store = MockStore.new()
+		local clock = fakeClock(18000)
+		local players = fakePlayers()
+		players:add("p21")
+		local serverA = DataStoreManager.new(nil, players, store, clock)
+		local serverB = DataStoreManager.new(nil, players, store, clock)
+
+		-- Server A loads profile
+		local profileA = serverA:loadProfile(playerOf("p21"))
+		assert(profileA ~= nil, "server A loads profile")
+
+		-- Server B blocked while A holds lock
+		local profileB = serverB:loadProfile(playerOf("p21"))
+		assert(profileB == nil, "server B blocked while A holds lock")
+
+		-- Server A processes a payback for the player
+		profileA.coins = profileA.coins + 10
+		serverA:markDirty(playerOf("p21"))
+		assert(serverA:saveProfile(playerOf("p21")) == true, "server A saves")
+		serverA:releaseProfile("p21")
+
+		-- Lock TTL expires, server B can load
+		clock.set(18000 + 60)
+		local profileB2 = serverB:loadProfile(playerOf("p21"))
+		assert(profileB2 ~= nil, "server B loads after A releases")
+		assert(profileB2.coins == 30, "server B sees A's saved coins (20 + 10)")
 	end
 end

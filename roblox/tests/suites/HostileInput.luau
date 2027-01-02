@@ -16,13 +16,19 @@ return function()
 	assert(RemoteValidators.validateSpawn("5", grid) == false, "string cell index rejected")
 	assert(RemoteValidators.validateSpawn(true, grid) == false, "boolean cell index rejected")
 	assert(RemoteValidators.validateSpawn({}, grid) == false, "table cell index rejected")
-	assert(RemoteValidators.validateSpawn(function() end, grid) == false, "function cell index rejected")
+	assert(
+		RemoteValidators.validateSpawn(function() end, grid) == false,
+		"function cell index rejected"
+	)
 	assert(RemoteValidators.validateSpawn(0, grid) == false, "cell index 0 rejected")
 	assert(RemoteValidators.validateSpawn(21, grid) == false, "cell index 21 rejected")
 	assert(RemoteValidators.validateSpawn(-1, grid) == false, "negative cell index rejected")
 	assert(RemoteValidators.validateSpawn(1.5, grid) == false, "fractional cell index rejected")
 	assert(RemoteValidators.validateSpawn(math.huge, grid) == false, "huge cell index rejected")
-	assert(RemoteValidators.validateSpawn(-math.huge, grid) == false, "negative huge cell index rejected")
+	assert(
+		RemoteValidators.validateSpawn(-math.huge, grid) == false,
+		"negative huge cell index rejected"
+	)
 	assert(RemoteValidators.validateSpawn(0 / 0, grid) == false, "NaN cell index rejected")
 	assert(RemoteValidators.validateSpawn(1, grid) == true, "valid cell index accepted")
 	assert(RemoteValidators.validateSpawn(20, grid) == true, "max cell index accepted")
@@ -77,10 +83,19 @@ return function()
 	assert(RemoteValidators.validatePaybackVisit(123, rivals) == false, "number rivalId rejected")
 	assert(RemoteValidators.validatePaybackVisit({}, rivals) == false, "table rivalId rejected")
 	assert(RemoteValidators.validatePaybackVisit(true, rivals) == false, "boolean rivalId rejected")
-	assert(RemoteValidators.validatePaybackVisit(function() end, rivals) == false, "function rivalId rejected")
+	assert(
+		RemoteValidators.validatePaybackVisit(function() end, rivals) == false,
+		"function rivalId rejected"
+	)
 	assert(RemoteValidators.validatePaybackVisit("", rivals) == false, "empty rivalId rejected")
-	assert(RemoteValidators.validatePaybackVisit(string.rep("a", 65), rivals) == false, "oversized rivalId rejected")
-	assert(RemoteValidators.validatePaybackVisit("nope", rivals) == false, "unknown rival id rejected")
+	assert(
+		RemoteValidators.validatePaybackVisit(string.rep("a", 65), rivals) == false,
+		"oversized rivalId rejected"
+	)
+	assert(
+		RemoteValidators.validatePaybackVisit("nope", rivals) == false,
+		"unknown rival id rejected"
+	)
 	assert(RemoteValidators.validatePaybackVisit("hazel", rivals) == true, "valid rivalId accepted")
 	assert(RemoteValidators.validatePaybackVisit("pip", rivals) == true, "valid rivalId accepted")
 	assert(RemoteValidators.validatePaybackVisit("mossy", rivals) == true, "valid rivalId accepted")
@@ -90,9 +105,24 @@ return function()
 	assert(RemoteValidators.validateWelcomeGift() == true, "welcome gift always valid")
 
 	-- --- Steal clamp under hostile inputs (production Steal module) ---
-	assert(Steal.compute(0 / 0, 100, 1) >= 1 and Steal.compute(0 / 0, 100, 1) <= 20, "NaN roll clamped")
-	assert(Steal.compute(math.huge, 100, 1) >= 1 and Steal.compute(math.huge, 100, 1) <= 20, "huge roll clamped")
-	assert(Steal.compute(-999, 100, 1) >= 1 and Steal.compute(-999, 100, 1) <= 20, "negative roll clamped")
-	assert(Steal.compute(30, 0 / 0, 1) >= 1 and Steal.compute(30, 0 / 0, 1) <= 20, "NaN rating clamped")
-	assert(Steal.compute(30, math.huge, 1) >= 1 and Steal.compute(30, math.huge, 1) <= 20, "huge rating clamped")
+	assert(
+		Steal.compute(0 / 0, 100, 1) >= 1 and Steal.compute(0 / 0, 100, 1) <= 20,
+		"NaN roll clamped"
+	)
+	assert(
+		Steal.compute(math.huge, 100, 1) >= 1 and Steal.compute(math.huge, 100, 1) <= 20,
+		"huge roll clamped"
+	)
+	assert(
+		Steal.compute(-999, 100, 1) >= 1 and Steal.compute(-999, 100, 1) <= 20,
+		"negative roll clamped"
+	)
+	assert(
+		Steal.compute(30, 0 / 0, 1) >= 1 and Steal.compute(30, 0 / 0, 1) <= 20,
+		"NaN rating clamped"
+	)
+	assert(
+		Steal.compute(30, math.huge, 1) >= 1 and Steal.compute(30, math.huge, 1) <= 20,
+		"huge rating clamped"
+	)
 end

@@ -30,7 +30,8 @@ param(
 $exceptionFiles = @(
     "roblox/spec/i18n_es.json",
     "roblox/ReplicatedStorage/Payback/I18n/ES.luau",
-    "roblox/tests/suites/I18n.luau"
+    "roblox/tests/suites/I18n.luau",
+    "roblox/tests/suites/I18nBinding.luau"
 )
 
 # Common Spanish words that should NOT appear in non-exception files.

@@ -52,7 +52,7 @@ jobs:
         run: stylua --check .
 
       # --- English-only lint ---
-      - name: Install PowerShell (for english_lint)
+      - name: Install PowerShell (for english_lint and guard_tests)
         run: |
           sudo apt-get update
           sudo apt-get install -y powershell
@@ -60,6 +60,11 @@ jobs:
       - name: Run English-only lint
         working-directory: roblox
         run: pwsh ./tools/english_lint.ps1
+
+      # --- Guard tests ---
+      - name: Run guard tests
+        working-directory: roblox
+        run: pwsh ./tools/guard_tests.ps1
 
       # --- Type check + tests (Lune) ---
       - name: Run Lune type check and tests
