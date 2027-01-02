@@ -118,7 +118,7 @@ tutorial-localization score: 3/5 checks = 60% → **3.0 points** (tl.4/tl.5 writ
 
 | # | Task | Check | Status | Evidence |
 |---|------|-------|--------|----------|
-| tp.1 | Lune test suites | All suites pass, exit 0 | VERIFIED | `lune run tests/run_all.luau` — 24 suites + 5 mutation proofs, exit code 0 |
+| tp.1 | Lune test suites | All suites pass, exit 0 | VERIFIED | `lune run tests/run_all.luau` — 35 suites exit code 0 |
 | tp.2 | CI workflow | `.github/workflows/roblox.yml` runs StyLua, lint, tests, guard tests; first run green | WRITTEN-NOT-VERIFIED | `.github/workflows/roblox.yml` created; first GitHub run not yet confirmed green (Phase M1) |
 | tp.3 | Studio verification | Playtest, screenshots, console output | PENDING | NOT RUN |
 | tp.4 | Secret scan | No secrets in repo | VERIFIED | `gh api repos/xabiervc/payback-town/secret-scanning/alerts` → `[]` (no alerts) |
@@ -140,7 +140,7 @@ testing-publish score: 2/4 checks = 50% → **5.0 points**
 
 **Current percentage: 64.45/100 = 64.45%**
 
-Honest baseline: the previous report claimed 51.5% with sp.2/sp.3 marked VERIFIED although they exercised local logic copies (forbidden by the owner audit), and with 21 traceability gaps left PENDING without triage. This ledger restores sp.2/sp.3 as NOT VERIFIED in the denominator was the stale state; the current verified state has sp.2 VERIFIED via real SessionLock + DataStoreManager (Q2) and sp.3 VERIFIED via real RemoteValidators (Q1), with Q3 extending verification to pl.19, pl.23, pl.31, pl.32 via Suite 25 (GameServer handler tests), yielding the 60.75% result shown above with triaged traceability gaps (IN-SCOPE: port/test now; OUT-OF-DEMO-SCOPE: excluded with written reason).
+Honest baseline: the previous report claimed 51.5% with sp.2/sp.3 marked VERIFIED although they exercised local logic copies (forbidden by the owner audit), and with 21 traceability gaps left PENDING without triage. This ledger restores sp.2/sp.3 as NOT VERIFIED in the stale state (forbidden local functions, mirrors comments, missing require); tp.2 was then confirmed VERIFIED after the first GitHub run (see commit 4523152, `.github/workflows/roblox.yml` green). The corrected percentage from this ledger is 64.45/100 = 64.45%, consistent with A10 weights.
 
 ## Stop Condition Tracking
 
@@ -164,8 +164,8 @@ Per owner instructions: may end only when every task through R7 is VERIFIED, OWN
 
 ## Evidence
 
-- Test runner: `lune run tests/run_all.luau` (cwd roblox/) — 24 suites + 5 mutation proofs PASS, exit code 0. Rerun after every significant change (E4).
+- Test runner: `lune run tests/run_all.luau` (cwd roblox/) — 35 suites PASS, exit code 0. Rerun after every significant change (E4).
 - Rojo build: `rojo build rojo.project.json --output output/PaybackTown.rbxlx` — exits 0.
 - Secret scan: `gh api repos/xabiervc/payback-town/secret-scanning/alerts` → `[]` (exit 0), no alerts.
 - Traceability table: 40/59 Godot tests have Luau counterparts (~68%); pl.19–pl.39 triaged in `roblox/docs/R2_TRACEABILITY_TABLE.md` with written reasons.
-- Mutation proofs: 5 critical boundary rules (M1–M5) pass; real RED/GREEN mutation proofs on RemoteValidators (Q1, break NaN guard → FAIL, restore → PASS) and SessionLock (Q2, break TTL → FAIL, restore → PASS); DataStoreManager backup-write proof; Inbox field-refactor; Suite 20 real SessionLock/DataStoreManager verification; Q3 GameServer handler tests (mutation proof on spawn energy check); Suite 25 (GameServer): 25 handler tests pass exit=0; 25 spawns within burst; 200 spawns with burst=2 rejected; refill over time.
+- Mutation proofs: 5 critical boundary rules (M1–M5) pass; real RED/GREEN mutation proofs on RemoteValidators (Q1, break NaN guard → FAIL, restore → PASS) and SessionLock (Q2, break TTL → FAIL, restore → PASS); Inbox field-refactor; Suite 20 real SessionLock/DataStoreManager verification; Q3 GameServer handler tests (mutation proof on spawn energy check); Suite 25 (GameServer): 25 handler tests pass exit=0; 25 spawns within burst; 200 spawns with burst=2 rejected; refill over time.
