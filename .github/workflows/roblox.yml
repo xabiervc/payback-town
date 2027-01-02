@@ -20,9 +20,9 @@ jobs:
       # --- Rojo (Roblox place builder) ---
       - name: Install Rojo
         run: |
-          ROJO_VERSION="7.8.1"
           sudo apt-get update -qq
           sudo apt-get install -y -qq unzip
+          ROJO_VERSION="7.8.1"
           curl -sSL "https://github.com/rojo-rbx/rojo/releases/download/v${ROJO_VERSION}/rojo-${ROJO_VERSION}-linux-x86_64.zip" -o rojo.zip
           unzip -o rojo.zip
           chmod +x rojo
@@ -33,20 +33,23 @@ jobs:
       - name: Install StyLua
         run: |
           STYLUA_VERSION="2.7.0"
-          curl -sSL "https://github.com/JohnnyMorganz/StyLua/releases/download/v${STYLUA_VERSION}/stylua-${STYLUA_VERSION}-linux-x86_64.tar.gz" -o stylua.tar.gz
-          tar -xzf stylua.tar.gz
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq unzip
+          curl -sSL "https://github.com/JohnnyMorganz/StyLua/releases/download/v${STYLUA_VERSION}/stylua-${STYLUA_VERSION}-linux-x86_64.zip" -o stylua.zip
+          unzip -o stylua.zip
           chmod +x stylua
           sudo mv stylua /usr/local/bin/stylua
           stylua --version
 
       # --- Lune (Luau type checker + test runner) ---
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable
       - name: Install Lune
         run: |
-          LUNE_VERSION="0.11.2"
-          curl -sSL "https://github.com/lune-lune/lune/releases/download/v${LUNE_VERSION}/lune-${LUNE_VERSION}-linux-x86_64.tar.gz" -o lune.tar.gz
-          tar -xzf lune.tar.gz
-          chmod +x lune
-          sudo mv lune /usr/local/bin/lune
+          cargo install lune --version 0.11.2 --locked
+          echo "$HOME/.cargo/bin" >> $GITHUB_PATH
           lune --version
 
       # --- Format check (StyLua) ---
