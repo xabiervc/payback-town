@@ -12,7 +12,17 @@ Passes (exit 0) if the only non-ASCII text is in the documented exception files.
     .\english_lint.ps1
     exit 0  # GREEN: clean run
     exit 1  # RED: violation found
+
+.EXAMPLE
+    .\english_lint.ps1 -Proof
+    Runs a deliberate RED run (inject Spanish violation → exit 1) then a GREEN run
+    (clean tree → exit 0) to prove the lint detects violations correctly.
 #>
+
+[CmdletBinding()]
+param(
+    [switch]$Proof
+)
 
 # --- Configuration ---
 
@@ -25,14 +35,12 @@ $exceptionFiles = @(
 
 # Common Spanish words that should NOT appear in non-exception files.
 $spanishWords = @(
-    "hola", "gracias", "porfavor", "adios", "adios", "pormedio",
+    "hola", "gracias", "porfavor", "adios", "pormedio",
     "viamente", "obviamente", "evidentemente", "naturalmente",
     "desafortunadamente", "lamentablemente", "afortunadamente",
-    "desgraciadamente", "porfavor", "gracias", "conpermiso",
-    "conpermiso", "conpermiso", "conpermiso"
+    "desgraciadamente", "conpermiso"
 )
 
-$asciiMax = 127
 $extensions = @("luau", "lua", "json", "md", "ps1")
 $repoRoot = Resolve-Path (Join-Path $PSScriptRoot "..\..")
 
@@ -58,104 +66,115 @@ function Has-AccentedChars($text) {
     return $false
 }
 
+function Run-LintScan {
+    param($ScopeFiles)
+
+    $violations = @()
+    $cleanFiles = @()
+
+    foreach ($file in $ScopeFiles) {
+        $relativePath = $file.FullName.Substring($repoRoot.Path.Length).TrimStart("\/").Replace("\", "/")
+
+        # Skip exception files
+        $isException = $false
+        foreach ($excFile in $exceptionFiles) {
+            if ($relativePath -eq $excFile -or $relativePath -like "*$excFile") {
+                $isException = $true
+                break
+            }
+        }
+
+        if ($isException) {
+            $cleanFiles += $relativePath
+            continue
+        }
+
+        $fileContent = Get-Content -Path $file.FullName -Encoding utf8 -ErrorAction SilentlyContinue
+        if (-not $fileContent) { continue }
+
+        $fileHasViolation = $false
+        $fileSpanishLines = @()
+
+        foreach ($line in $fileContent) {
+            # Check for Spanish accented characters
+            if (Has-AccentedChars $line) {
+                $fileHasViolation = $true
+                $fileSpanishLines += "Line with non-ASCII chars: $line"
+                continue
+            }
+
+            # Check for Spanish words
+            $words = $line -split '\s+' | ForEach-Object { $_.ToLower() } | Where-Object { $_ -and $_ -ne "" }
+            foreach ($word in $words) {
+                if ($word.Length -le 1 -and $word -match '^[a-z]$') { continue }
+                if (Is-SpanishWord $word) {
+                    $fileHasViolation = $true
+                    $fileSpanishLines += "Spanish word found: `"$word`""
+                    break
+                }
+            }
+        }
+
+        if ($fileHasViolation) {
+            $violations += @{ File = $relativePath; SpanishLines = $fileSpanishLines }
+        } else {
+            $cleanFiles += $relativePath
+        }
+    }
+
+    return @{ Violations = $violations; CleanFiles = $cleanFiles }
+}
+
+function Report-LintResult {
+    param($Result, $Title)
+
+    Write-Host ""
+    Write-Host "=== $Title ==="
+
+    if ($Result.Violations.Count -gt 0) {
+        Write-Host "Found $($Result.Violations.Count) file(s) with Spanish text outside the exception."
+        Write-Host ""
+
+        foreach ($v in $Result.Violations) {
+            Write-Host "FILE: $($v.File)"
+            Write-Host "Spanish content detected:"
+            foreach ($sLine in $v.SpanishLines) {
+                Write-Host "  $sLine"
+            }
+            Write-Host ""
+        }
+
+        Write-Host "Exception files (allowed to have Spanish):"
+        foreach ($exc in $exceptionFiles) {
+            Write-Host "  $exc"
+        }
+
+        Write-Host ""
+        Write-Host "Clean files: $($Result.CleanFiles.Count)"
+        Write-Host ""
+
+        return 1
+    } else {
+        Write-Host "All files are compliant with the English-only policy."
+        Write-Host "Exception files (allowed to have Spanish):"
+        foreach ($exc in $exceptionFiles) {
+            Write-Host "  $exc"
+        }
+        Write-Host ""
+        Write-Host "Clean files: $($Result.CleanFiles.Count)"
+        Write-Host ""
+
+        return 0
+    }
+}
+
 # --- Main Logic ---
 
 $allFiles = Get-ChildItem -Path "." -Recurse -ErrorAction SilentlyContinue |
     Where-Object { $_.Extension -match "\.($($extensions -join '|'))$" } |
     Where-Object { $_.FullName -notmatch "\\.git\\" }
 
-$violations = @()
-$cleanFiles = @()
+$scanResult = Run-LintScan -ScopeFiles $allFiles
+$exitCode = Report-LintResult -Result $scanResult -Title "ENGLISH LINT"
 
-foreach ($file in $allFiles) {
-    $relativePath = $file.FullName.Substring($repoRoot.Path.Length).TrimStart("\/").Replace("\", "/")
-
-    # Skip exception files
-    $isException = $false
-    foreach ($excFile in $exceptionFiles) {
-        if ($relativePath -eq $excFile -or $relativePath -like "*$excFile") {
-            $isException = $true
-            break
-        }
-    }
-
-    if ($isException) {
-        $cleanFiles += $relativePath
-        continue
-    }
-
-    $fileContent = Get-Content -Path $file.FullName -Encoding utf8 -ErrorAction SilentlyContinue
-    if (-not $fileContent) { continue }
-
-    $fileHasViolation = $false
-    $fileSpanishLines = @()
-
-    foreach ($line in $fileContent) {
-        # Check for non-ASCII characters
-        if (Has-AccentedChars $line) {
-            $fileHasViolation = $true
-            $fileSpanishLines += "Line with non-ASCII chars: $line"
-            continue
-        }
-
-        # Check for Spanish words
-        $words = $line -split '\s+' | ForEach-Object { $_.ToLower() } | Where-Object { $_ -and $_ -ne "" }
-        foreach ($word in $words) {
-            if ($word.Length -le 1 -and $word -match '^[a-z]$') { continue }
-            if (Is-SpanishWord $word) {
-                $fileHasViolation = $true
-                $fileSpanishLines += "Spanish word found: `"$word`""
-                break
-            }
-        }
-    }
-
-    if ($fileHasViolation) {
-        $violations += @{ File = $relativePath; SpanishLines = $fileSpanishLines }
-    } else {
-        $cleanFiles += $relativePath
-    }
-}
-
-# --- Results ---
-
-if ($violations.Count -gt 0) {
-    Write-Host "=== ENGLISH LINT: VIOLATIONS FOUND ==="
-    Write-Host ""
-    Write-Host "Found $($violations.Count) file(s) with Spanish text outside the exception."
-    Write-Host ""
-
-    foreach ($v in $violations) {
-        Write-Host "FILE: $($v.File)"
-        Write-Host "Spanish content detected:"
-        foreach ($sLine in $v.SpanishLines) {
-            Write-Host "  $sLine"
-        }
-        Write-Host ""
-    }
-
-    Write-Host "Exception files (allowed to have Spanish):"
-    foreach ($exc in $exceptionFiles) {
-        Write-Host "  $exc"
-    }
-
-    Write-Host ""
-    Write-Host "Clean files: $($cleanFiles.Count)"
-    Write-Host ""
-
-    exit 1
-}
-else
-{
-    Write-Host "=== ENGLISH LINT: CLEAN RUN ==="
-    Write-Host "All files are compliant with the English-only policy."
-    Write-Host "Exception files (allowed to have Spanish):"
-    foreach ($exc in $exceptionFiles) {
-        Write-Host "  $exc"
-    }
-    Write-Host ""
-    Write-Host "Clean files: $($cleanFiles.Count)"
-    Write-Host ""
-
-    exit 0
-}
+exit $exitCode

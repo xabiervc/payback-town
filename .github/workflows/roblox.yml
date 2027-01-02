@@ -51,6 +51,16 @@ jobs:
         working-directory: roblox
         run: stylua --check .
 
+      # --- English-only lint ---
+      - name: Install PowerShell (for english_lint)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y powershell
+
+      - name: Run English-only lint
+        working-directory: roblox
+        run: pwsh ./tools/english_lint.ps1
+
       # --- Type check + tests (Lune) ---
       - name: Run Lune type check and tests
         working-directory: roblox

@@ -1,4 +1,4 @@
-# Payback Town — Roblox Port
+﻿# Payback Town — Roblox Port
 
 A merge-2 village game with a daily asynchronous payback mechanic, ported from the Godot 4.7 prototype at github.com/xabiervc/payback-town (branch main) to Roblox Studio / Luau.
 
@@ -82,4 +82,3 @@ lune run tests/run_all.luau
 Run `spec/validate_spec.ps1` to diff `roblox/spec/` tables against the Godot prototype source. Fails if any value differs.
 
 ---
-*End of README.*

@@ -1,4 +1,4 @@
-# Payback Town (working title)
+﻿# Payback Town (working title)
 
 A merge-2 village-building game with a daily asynchronous "payback" mechanic: merge items to grow your village, and once a day visit a rival's village to steal a resource — they can hit you back the next day.
 
@@ -161,3 +161,4 @@ The direct screen inspection remains untested because the computer-screen permis
 - **Decoration-Specific Village Rendering**: `VillagePreview.gd` renders custom visual props for every owned decoration type (Acorn Piles, Pinecone Picket Fences, Mud Puddle Traps, Berry Bushes, Treehouse Lookouts, and Golden Acorn Statues) plus cozy chimney smoke and woodland critter life.
 - **Juicy Procedural Audio**: Combos now pitch-scale upwards dynamically through semitone intervals; harvesting a Golden Acorn triggers an arpeggiated celebratory chime; mission claims trigger a fanfare; and rival pranks trigger a comic descending whistle.
 - **Floating Numbers & Action Readability**: On-screen floating text highlights item pickups, harvest values, and combo multipliers.
+
