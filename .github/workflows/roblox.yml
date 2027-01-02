@@ -20,9 +20,10 @@ jobs:
       # --- Rojo (Roblox place builder) ---
       - name: Install Rojo
         run: |
+          ROJO_VERSION="7.8.1"
           sudo apt-get update -qq
           sudo apt-get install -y -qq unzip
-          gh release download 7.8.1 --repo rojo-rbx/rojo --output rojo.zip
+          gh release download ${ROJO_VERSION} --repo rojo-rbx/rojo --output rojo.zip
           unzip -o rojo.zip
           chmod +x rojo
           sudo mv rojo /usr/local/bin/rojo
@@ -32,6 +33,8 @@ jobs:
       - name: Install StyLua
         run: |
           STYLUA_VERSION="2.7.0"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq unzip
           gh release download ${STYLUA_VERSION} --repo JohnnyMorganz/StyLua --output stylua.zip
           unzip -o stylua.zip
           chmod +x stylua
