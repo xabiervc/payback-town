@@ -21,7 +21,10 @@ jobs:
       - name: Install Rojo
         run: |
           ROJO_VERSION="7.8.1"
-          curl -sSL "https://github.com/rojo-rbx/rojo/releases/download/v${ROJO_VERSION}/rojo-${ROJO_VERSION}-linux-x86_64" -o rojo
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq unzip
+          curl -sSL "https://github.com/rojo-rbx/rojo/releases/download/v${ROJO_VERSION}/rojo-${ROJO_VERSION}-linux-x86_64.zip" -o rojo.zip
+          unzip -o rojo.zip
           chmod +x rojo
           sudo mv rojo /usr/local/bin/rojo
           rojo --version
