@@ -23,7 +23,7 @@ jobs:
           ROJO_VERSION="v7.8.1"
           sudo apt-get update -qq
           sudo apt-get install -y -qq unzip
-          gh release download ${ROJO_VERSION} --repo rojo-rbx/rojo --output rojo.zip
+          gh release download ${ROJO_VERSION} --repo rojo-rbx/rojo --pattern "*.zip" --output rojo.zip
           unzip -o rojo.zip
           chmod +x rojo
           sudo mv rojo /usr/local/bin/rojo
@@ -35,7 +35,7 @@ jobs:
           STYLUA_VERSION="2.7.0"
           sudo apt-get update -qq
           sudo apt-get install -y -qq unzip
-          gh release download ${STYLUA_VERSION} --repo JohnnyMorganz/StyLua --output stylua.zip
+          gh release download ${STYLUA_VERSION} --repo JohnnyMorganz/StyLua --pattern "*.zip"
           unzip -o stylua.zip
           chmod +x stylua
           sudo mv stylua /usr/local/bin/stylua
@@ -45,7 +45,7 @@ jobs:
       - name: Install Lune
         run: |
           LUNE_VERSION="0.11.2"
-          gh release download ${LUNE_VERSION} --repo lune-lune/lune --output lune.tar.gz
+          gh release download ${LUNE_VERSION} --repo lune-lune/lune --pattern "*.tar.gz"
           tar -xzf lune.tar.gz
           chmod +x lune
           sudo mv lune /usr/local/bin/lune
