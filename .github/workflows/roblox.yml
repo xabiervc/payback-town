@@ -22,8 +22,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq unzip
-          ROJO_VERSION="7.8.1"
-          curl -sSL "https://github.com/rojo-rbx/rojo/releases/download/v${ROJO_VERSION}/rojo-${ROJO_VERSION}-linux-x86_64.zip" -o rojo.zip
+          gh release download 7.8.1 --repo rojo-rbx/rojo --output rojo.zip
           unzip -o rojo.zip
           chmod +x rojo
           sudo mv rojo /usr/local/bin/rojo
@@ -33,23 +32,20 @@ jobs:
       - name: Install StyLua
         run: |
           STYLUA_VERSION="2.7.0"
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq unzip
-          curl -sSL "https://github.com/JohnnyMorganz/StyLua/releases/download/v${STYLUA_VERSION}/stylua-${STYLUA_VERSION}-linux-x86_64.zip" -o stylua.zip
+          gh release download ${STYLUA_VERSION} --repo JohnnyMorganz/StyLua --output stylua.zip
           unzip -o stylua.zip
           chmod +x stylua
           sudo mv stylua /usr/local/bin/stylua
           stylua --version
 
       # --- Lune (Luau type checker + test runner) ---
-      - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          toolchain: stable
       - name: Install Lune
         run: |
-          cargo install lune --version 0.11.2 --locked
-          echo "$HOME/.cargo/bin" >> $GITHUB_PATH
+          LUNE_VERSION="0.11.2"
+          gh release download ${LUNE_VERSION} --repo lune-lune/lune --output lune.tar.gz
+          tar -xzf lune.tar.gz
+          chmod +x lune
+          sudo mv lune /usr/local/bin/lune
           lune --version
 
       # --- Format check (StyLua) ---
