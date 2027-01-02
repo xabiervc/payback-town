@@ -1,9 +1,7 @@
 --!strict
 -- Suite: I18n key parity EN/ES
--- Source: scripts/autoload/I18n.gd (UI_EN/UI_ES dictionaries)
-
-local EN = require("../ReplicatedStorage/Payback/I18n/EN")
-local ES = require("../ReplicatedStorage/Payback/I18n/ES")
+local EN = require("../../ReplicatedStorage/Payback/I18n/EN")
+local ES = require("../../ReplicatedStorage/Payback/I18n/ES")
 
 return function()
 	-- Core keys exist

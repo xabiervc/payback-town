@@ -1,22 +1,19 @@
 --!strict
--- Suite: Seeded fuzz test with invariants
--- Source: tests/fuzz/fuzz_test.gd (5000 iterations, invariant checking)
--- Seed: 1798423902 (same as Godot fuzz test)
-
-local Steal = require("../ReplicatedStorage/Payback/GameLogic/Steal")
-local Grid = require("../ReplicatedStorage/Payback/GameLogic/Grid")
-local Merge = require("../ReplicatedStorage/Payback/GameLogic/Merge")
-
--- Simple seeded RNG (linear congruential generator)
-local SEED = 1798423902
-local rngState = SEED
-
-local function rng(min, max)
-	rngState = (1103515245 * rngState + 12345) % 2147483648
-	return min + (rngState % (max - min + 1))
-end
+-- Suite: Fuzz test (seeded invariants, 5000 iterations)
+local Grid = require("../../ReplicatedStorage/Payback/GameLogic/Grid")
+local Merge = require("../../ReplicatedStorage/Payback/GameLogic/Merge")
+local Steal = require("../../ReplicatedStorage/Payback/GameLogic/Steal")
 
 return function()
+	-- Simple seeded RNG (linear congruential generator)
+	local SEED = 1798423902
+	local rngState = SEED
+
+	local function rng(min: number, max: number): number
+		rngState = (1103515245 * rngState + 12345) % 2147483648
+		return min + (rngState % (max - min + 1))
+	end
+
 	local iterations = 5000
 	local invariantFailures = 0
 

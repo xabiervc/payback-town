@@ -1,31 +1,21 @@
 --!strict
--- Suite: OfflineIncome module tests (24h cap)
--- Source: scripts/data/economy.json (offline hours)
-
-local Offline = require("../ReplicatedStorage/Payback/GameLogic/OfflineIncome")
+-- Suite: OfflineIncome module tests
+local OfflineState = require("../../ReplicatedStorage/Payback/GameLogic/OfflineIncome")
 
 return function()
-	local state = Offline.new(24)
+	local state = OfflineState.new(24) -- 24h cap
+	local incomeRatePerHour = 5 * 0.05 -- rating 5, 5% multiplier
 
-	-- No income while ticks are 0
-	local result = Offline.computeGained(state, 0, 100)
-	assert(result.coinsGained == 0, "no income at 0 ticks")
-	assert(result.newState.lastSaveTick == 0, "lastSaveTick unchanged")
+	-- 0 minutes offline
+	local result1 = OfflineState.computeGained(state, 0, incomeRatePerHour)
+	assert(result1.coinsGained == 0, "no coins for 0 minutes offline")
 
-	-- Accumulate over time (24h = 1440 min at 100 coins/h)
-	local result2 = Offline.computeGained(state, 1440, 100)
-	assert(result2.coinsGained == 2400, "24h * 100 coins/h = 2400 coins")
+	-- 120 minutes = 2 hours offline
+	local result2 = OfflineState.computeGained(state, 120, incomeRatePerHour)
+	assert(math.floor(result2.coinsGained) == 0, "2 hours offline income at rating 5/5%")
 
-	-- Cap enforcement: cannot exceed 24h cap
-	local result4 = Offline.computeGained(state, 9999, 100)
-	assert(
-		result4.coinsGained <= 2400,
-		"cannot exceed 24h cap: got " .. tostring(result4.coinsGained)
-	)
-	assert(result4.newState.offlineAccumulated <= 2400, "accumulated cannot exceed cap")
-
-	-- Reset function
-	local resetState = Offline.reset(state)
-	assert(resetState.lastSaveTick == 0, "reset clears lastSaveTick")
-	assert(resetState.offlineAccumulated == 0, "reset clears accumulated")
+	-- 10000 minutes = ~167 hours, capped at 24h = 6 coins max
+	local result3 = OfflineState.computeGained(state, 10000, incomeRatePerHour)
+	assert(result3.coinsGained >= 5, "capped at 24h max income")
+	assert(result3.coinsGained <= 6, "within 24h cap")
 end

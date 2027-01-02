@@ -1,8 +1,6 @@
 --!strict
 -- Suite: Grid module tests
--- Source: tests/unit/gamestate_unit.gd (spawn/merge grid logic)
-
-local Grid = require("../ReplicatedStorage/Payback/GameLogic/Grid")
+local Grid = require("../../ReplicatedStorage/Payback/GameLogic/Grid")
 
 return function()
 	local grid = Grid.new(5, 4)

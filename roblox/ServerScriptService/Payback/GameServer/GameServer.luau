@@ -80,6 +80,8 @@ function GameServer.new(
 	self._rateLimits = rateLimits or DEFAULT_RATE_LIMITS
 	-- One token bucket per player per remote action.
 	self._buckets = {} -- [playerId][remoteName] = TokenBucket
+	-- Remotes we've already warned about (nil remote -> warn once)
+	self._warnedRemotes = {} -- [remoteName] = true
 	return self
 end
 
@@ -92,6 +94,18 @@ function GameServer:_resolveRemotes()
 	for _, name in ipairs(REMOTE_NAMES) do
 		self._remotes[name] = NetworkFolder:WaitForChild(name)
 	end
+end
+
+function GameServer:_fireClient(remoteName: string, player: Player, update: any)
+	local remote = self._remotes[remoteName]
+	if remote == nil then
+		if not self._warnedRemotes[remoteName] then
+			self._warnedRemotes[remoteName] = true
+			warn(string.format("GameServer: remote '%s' is nil; cannot FireClient", remoteName))
+		end
+		return
+	end
+	remote:FireClient(player, update)
 end
 
 function GameServer:_ensureBucket(playerId: string, remoteName: string): TokenBucket
@@ -190,7 +204,7 @@ function GameServer:onPlayerAdded(player: Player)
 	local processed = self._dataStoreManager:processInbox(tostring(player.UserId))
 	if processed > 0 then
 		self._dataStoreManager:markDirty(player)
-		self._remotes.DataUpdate:FireClient(player, {
+		self:_fireClient("DataUpdate", player, {
 			type = "inbox_processed",
 			processed = processed,
 			profile = profile,
@@ -201,7 +215,7 @@ function GameServer:onPlayerAdded(player: Player)
 	local welcomeResult = WelcomeGift.grant(profile :: any)
 	if welcomeResult.coinsGranted > 0 then
 		self._dataStoreManager:markDirty(player)
-		self._remotes.DataUpdate:FireClient(player, {
+		self:_fireClient("DataUpdate", player, {
 			type = "welcome_gift",
 			coinsGranted = welcomeResult.coinsGranted,
 			profile = profile,
@@ -209,7 +223,7 @@ function GameServer:onPlayerAdded(player: Player)
 	end
 
 	-- Replicate initial state to client via DataUpdate remote
-	self._remotes.DataUpdate:FireClient(player, {
+	self:_fireClient("DataUpdate", player, {
 		type = "initial",
 		profile = profile,
 	})
@@ -251,14 +265,12 @@ function GameServer:handleSpawn(player: Player, ...)
 	self._dataStoreManager:markDirty(player)
 
 	-- Replicate update
-	if self._remotes.DataUpdate then
-		self._remotes.DataUpdate:FireClient(player, {
-			type = "spawn",
-			cellIndex = cellIndex,
-			tier = 1,
-			profile = profile,
-		})
-	end
+	self:_fireClient("DataUpdate", player, {
+		type = "spawn",
+		cellIndex = cellIndex,
+		tier = 1,
+		profile = profile,
+	})
 
 	return { success = true, message = "Spawned acorn" }
 end
@@ -302,7 +314,7 @@ function GameServer:handleMerge(player: Player, ...)
 	self._dataStoreManager:markDirty(player)
 
 	-- Replicate update
-	self._remotes.DataUpdate:FireClient(player, {
+	self:_fireClient("DataUpdate", player, {
 		type = "merge",
 		cellA = cellA,
 		cellB = cellB,
@@ -370,7 +382,7 @@ function GameServer:handleBuyDecoration(player: Player, ...)
 	self._dataStoreManager:markDirty(player)
 
 	-- Replicate update
-	self._remotes.DataUpdate:FireClient(player, {
+	self:_fireClient("DataUpdate", player, {
 		type = "decoration_bought",
 		defIndex = defIndex,
 		name = def.name,
@@ -455,7 +467,7 @@ function GameServer:handlePaybackVisit(player: Player, ...)
 	local inboxOk = self._dataStoreManager:addInboxAction(rival.id, paybackAction)
 
 	-- Replicate update to thief
-	self._remotes.DataUpdate:FireClient(player, {
+	self:_fireClient("DataUpdate", player, {
 		type = "payback_visit",
 		rivalId = rivalId,
 		rivalName = rival.name,
@@ -500,7 +512,7 @@ function GameServer:handleCollect(player: Player, ...)
 
 	self._dataStoreManager:markDirty(player)
 
-	self._remotes.DataUpdate:FireClient(player, {
+	self:_fireClient("DataUpdate", player, {
 		type = "harvest",
 		cellIndex = cellIndex,
 		coinsGained = result.coinsGained,
@@ -540,7 +552,7 @@ function GameServer:handleWelcomeGift(player: Player, ...)
 
 	self._dataStoreManager:markDirty(player)
 
-	self._remotes.DataUpdate:FireClient(player, {
+	self:_fireClient("DataUpdate", player, {
 		type = "welcome_gift",
 		coinsGranted = result.coinsGranted,
 		profile = profile,
@@ -582,7 +594,7 @@ function GameServer:handlePrestige(player: Player, ...)
 	profile.prestigeLevel = nextLevel
 	self._dataStoreManager:markDirty(player)
 
-	self._remotes.DataUpdate:FireClient(player, {
+	self:_fireClient("DataUpdate", player, {
 		type = "prestige",
 		level = nextLevel,
 		multiplier = 1.0 + prestigeCfg.multiplier_per_level * nextLevel,
